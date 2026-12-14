@@ -45,6 +45,7 @@ test('actual host: cover, unequal pages, common zoom, scroll, resize, same-sprea
         }, { opening });
       };
       await show(0, 'facing', 5, true);
+      host.fit('fit');
     });
     await page.addStyleTag({ content: 'body > .dui-panel { position:fixed;inset:0; }' });
     const ready = async () => { await page.waitForFunction(() => host.isCurrentViewReady); await page.waitForTimeout(120); };
@@ -66,15 +67,17 @@ test('actual host: cover, unequal pages, common zoom, scroll, resize, same-sprea
     assert.deepEqual(await pixel([300, 500]), [255, 0, 0, 255]);
     assert.deepEqual(await pixel([1020, 500]), [0, 0, 255, 255]);
     assert.deepEqual(await pixel([300, 1100]), [0, 0, 0, 0], 'short left page stays top aligned');
-    assert.deepEqual(await pixel([602, 500]), [0, 0, 0, 0], 'narrow gutter reveals the dark viewport background');
+    // At a fixed fractional scale, subpixel filtering can bleed a little ink
+    // into the two-pixel gutter, but it must remain almost transparent.
+    assert.ok((await pixel([602, 500]))[3] < 32, 'narrow gutter reveals the dark viewport background');
     const callsBeforeAnchor = s.calls;
     await page.evaluate(() => show(1, 'facing')); await ready();
     assert.equal((await state()).calls, callsBeforeAnchor, 'changing anchor within same spread reuses accepted pixels');
     await page.evaluate(() => show(2, 'single')); await ready(); assert.equal((await state()).pageIndex, 2);
     await page.evaluate(() => show(2, 'facing')); await ready();
     await page.evaluate(() => host.fit('fit-width')); await ready();
-    s = await state(); assert.equal(s.fitMode, 'fit-width'); assert.equal(s.totalWidth, s.width); assert.ok(s.totalHeight > s.height);
-    await page.evaluate(() => owner.setSize(700, 450)); await ready(); assert.equal((await state()).fitMode, 'fit-width');
+    s = await state(); assert.equal(s.fitMode, 'manual'); assert.equal(s.totalWidth, s.width); assert.ok(s.totalHeight > s.height);
+    await page.evaluate(() => owner.setSize(700, 450)); await ready(); assert.equal((await state()).fitMode, 'manual'); assert.equal((await state()).zoom, s.zoom);
     await page.evaluate(() => host.viewport.setZoom(1.5)); await ready();
     s = await state(); assert.equal(s.totalWidth, 2106); assert.equal(s.totalHeight, 1800);
     const beforePan = s.calls;
@@ -88,8 +91,9 @@ test('actual host: cover, unequal pages, common zoom, scroll, resize, same-sprea
     s = await state(); assert.equal(s.logicalView.slots[1].pageIndex, null); assert.equal(s.zoom, 1.5); assert.equal(s.scroll.top, 0);
     assert.equal(s.renderMetrics.pages.length, 1);
     await page.evaluate(() => host.fit('fit')); await ready();
+    const fittedZoom=(await state()).zoom;
     await page.evaluate(() => owner.setSize(760, 550)); await ready();
-    s = await state(); assert.equal(s.fitMode, 'fit'); assert.equal(s.totalWidth, s.width); assert.equal(s.totalHeight, s.height);
+    s = await state(); assert.equal(s.fitMode, 'manual'); assert.equal(s.zoom,fittedZoom);
     assert.ok(await page.evaluate(() => changes < 60), 'no layout/render loop');
     await page.evaluate(() => owner.destroy());
     assert.ok(await page.evaluate(() => host.viewport.destroyed && bitmaps.every(image => image.width === 0)), 'all owned page images released');
@@ -147,7 +151,7 @@ test('actual controller: atomic facing progress, failed sibling, rapid mode/book
     await expect.poll(() => page.evaluate(() => saved.at(-1)?.documentId)).toBe(2);
     assert.ok(await page.evaluate(() => saved.every(item => !(item.documentId === 1 && item.pageIndex === 1))));
     await expect(page.getByRole('button', { name: 'Facing Pages', exact: true })).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('.reader-view-host')).toHaveAttribute('data-zoom-mode', 'fit');
+    await expect(page.locator('.reader-view-host')).toHaveAttribute('data-zoom-mode', 'manual');
     await mode('Facing Pages'); await ready(); await go(2); await ready(); await mode('Single Page'); await ready();
     await expect(input).toHaveValue('2');
     assert.deepEqual(errors, []);
@@ -183,8 +187,8 @@ test('host discards late facing pixels after mode change/destroy and waits for a
     await page.waitForFunction(() => lateImages.length === 1 && lateImages[0].width === 0);
     await page.waitForTimeout(100);
     assert.deepEqual(await page.evaluate(() => {
-      const p = host.viewport.contentToViewport(100, 150);
-      return Array.from(host.viewport.element.querySelector('canvas').getContext('2d').getImageData(p.x, p.y, 1, 1).data);
+      const canvas = host.viewport.element.querySelector('canvas');
+      return Array.from(canvas.getContext('2d').getImageData(canvas.width/2, canvas.height/2, 1, 1).data);
     }), [0, 255, 0, 255], 'late red facing page cannot overwrite accepted green single page');
     await page.evaluate(() => owner.setSize(0, 0)); await page.waitForTimeout(100);
     await page.evaluate(() => install('facing'));

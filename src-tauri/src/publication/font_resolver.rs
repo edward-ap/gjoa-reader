@@ -10,7 +10,8 @@ use sha2::{Digest, Sha256};
 use std::{collections::HashMap, path::Path};
 use unicode_script::{Script, UnicodeScript};
 use unicode_segmentation::UnicodeSegmentation;
-pub const POLICY: &str = "font-resolver-v1;grapheme-script;dwrite-alpha3-colr;box-last-resort";
+pub const POLICY: &str =
+    "font-resolver-v2;grapheme-script;cosmic-text0.19.0-swash-alpha3-color;box-last-resort";
 pub const MAX_OPERATIONS: usize = 100_000;
 pub const MAX_ASSETS: usize = 32_768;
 pub const MAX_ASSET_BYTES: usize = 128 * 1024 * 1024;

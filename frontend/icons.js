@@ -11,6 +11,7 @@ const paths = {
   settings: 'M9 3h6l1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
   previous: 'M15 5L8 12l7 7', next: 'M9 5l7 7-7 7',
   minus: 'M5 12h14', plus: 'M5 12h14M12 5v14',
+  zoom: 'M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14M15 15l6 6',
   single: 'M6 3h12v18H6z', facing: 'M3 3h8v18H3zM13 3h8v18h-8z',
   continuous: 'M6 2h12v8H6zM6 14h12v8H6z',
   library: 'M3 3h18v18H3zM9 3v18', down: 'M5 9l7 7 7-7'

@@ -1,8 +1,7 @@
 mod binary;
 pub mod cbr;
 pub mod cbz;
-#[cfg(windows)]
-pub mod directwrite;
+mod cosmic_fallback;
 pub mod epub;
 pub mod fb2;
 pub(crate) mod font_assets;
@@ -16,10 +15,16 @@ pub mod model;
 #[cfg(test)]
 mod new_formats_tests;
 pub mod optimizer;
+#[cfg(feature = "pdfium-experiments")]
 pub mod pdf_experiment;
 pub mod pdf_fast;
 pub mod pdf_reconstruction;
+#[cfg(feature = "pdfium-experiments")]
 pub mod pdf_smart;
+pub mod profile;
+#[cfg(test)]
+mod profile_tests;
+mod prose_repair;
 pub mod rtf;
 pub mod storage;
 pub mod system_fallback;
@@ -60,18 +65,18 @@ pub struct Prepared {
     pub directory: Option<tempfile::TempDir>,
     installed_fonts: Vec<PathBuf>,
 }
-pub const CURRENT_PUBLISHER_VERSION: u32 = 27;
+pub const CURRENT_PUBLISHER_VERSION: u32 = 31;
+pub fn publisher_version(format: &str, kind: PublicationKind) -> u32 {
+    if kind != PublicationKind::GeneratedLayout {
+        1
+    } else if matches!(format, "fb2" | "epub") {
+        CURRENT_PUBLISHER_VERSION
+    } else {
+        30
+    }
+}
 pub fn identity(source: &str, format: &str, kind: PublicationKind) -> String {
-    identity_version(
-        source,
-        format,
-        kind,
-        if kind == PublicationKind::GeneratedLayout {
-            CURRENT_PUBLISHER_VERSION
-        } else {
-            1
-        },
-    )
+    identity_version(source, format, kind, publisher_version(format, kind))
 }
 pub fn identity_version(source: &str, format: &str, kind: PublicationKind, version: u32) -> String {
     let profile = if version == 1 {
@@ -117,6 +122,10 @@ pub fn identity_manifest(manifest: &Manifest) -> String {
         manifest.publisher_version,
         manifest.profile_id.as_deref().unwrap_or_default(),
     );
+    let base = match manifest.publishing_profile {
+        Some(profile) => hash_id(&["reader-profiled-edition-v1", &base, &profile.fingerprint()]),
+        None => base,
+    };
     let base = match &manifest.importer_id {
         Some(importer) => hash_id(&["reader-derived-edition-v1", &base, importer]),
         None => base,
@@ -153,11 +162,7 @@ pub fn manifest(source: &str, handler: &dyn DocumentFormatHandler) -> Result<Man
             PublicationKind::GeneratedLayout => "canonical-typesetter",
         }
         .into(),
-        publisher_version: if kind == PublicationKind::GeneratedLayout {
-            CURRENT_PUBLISHER_VERSION
-        } else {
-            1
-        },
+        publisher_version: publisher_version(handler.format_id().0, kind),
         kind: match kind {
             PublicationKind::Native => "native-source",
             PublicationKind::ExtractedImages => "extracted-image",
@@ -176,6 +181,7 @@ pub fn manifest(source: &str, handler: &dyn DocumentFormatHandler) -> Result<Man
         },
         storage_version: 1,
         shared_fonts: vec![],
+        publishing_profile: (kind == PublicationKind::GeneratedLayout).then(profile::current),
     })
 }
 pub fn prepare(
@@ -193,6 +199,35 @@ pub fn prepare(
     )
 }
 pub fn prepare_named(
+    source: &str,
+    handler: &dyn DocumentFormatHandler,
+    path: &Path,
+    staging: &Path,
+    original_name: &str,
+) -> Result<Prepared> {
+    prepare_named_with_profile(
+        source,
+        handler,
+        path,
+        staging,
+        original_name,
+        profile::PublishingProfile::default(),
+    )
+}
+pub fn prepare_named_with_profile(
+    source: &str,
+    handler: &dyn DocumentFormatHandler,
+    path: &Path,
+    staging: &Path,
+    original_name: &str,
+    profile: profile::PublishingProfile,
+) -> Result<Prepared> {
+    profile.validate()?;
+    profile::with(profile, || {
+        prepare_named_inner(source, handler, path, staging, original_name)
+    })
+}
+fn prepare_named_inner(
     source: &str,
     handler: &dyn DocumentFormatHandler,
     path: &Path,
@@ -233,6 +268,13 @@ pub fn prepare_named(
     }
     if manifest.pages.is_empty() || manifest.pages.len() > 20_000 {
         return Err("Invalid publication page count".into());
+    }
+    if let Some(profile) = manifest.publishing_profile {
+        for page in &mut manifest.pages {
+            page.width = profile.width;
+            page.height = profile.height;
+        }
+        manifest.edition_id = identity_manifest(&manifest);
     }
     manifest.page_count = manifest.pages.len();
     let doc = open_payload(directory.path(), &manifest)?;

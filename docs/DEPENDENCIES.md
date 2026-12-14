@@ -12,7 +12,16 @@ RenderViewport and Painter are local MIT derivatives of the previously archived 
 
 ## Native engine and assets
 
-Cargo.lock and the Rust publication/decoder/render/IPC source remain outside this UI migration. Fonts, edition identities, original PDF behavior and the three-page Continuous cache policy are unchanged. Native PDFium version/provenance/notices remain under src-tauri/assets/pdfium. Publication fonts retain exact legacy/current bytes and OFL/provenance under src-tauri/assets/fonts. The local MIT DjVu patch and notices remain in vendor/djvu-jb2.
+System font fallback now uses pinned cosmic-text 0.19.0 with HarfRust/Swash and
+installed fonts on supported desktop platforms. Literata, the existing paragraph
+composer and saved-page renderer remain unchanged. Generated publisher version
+28 distinguishes new imports; previously saved editions do not get regenerated.
+The application no longer implements fallback through DirectWrite. See
+NATIVE_BOUNDARIES.md and ../licenses/cosmic-text-additions.json for the boundary
+and accompanying dependency notices. Native macOS/Linux application builds still
+require separate validation.
+
+Production PDF parsing and rendering use Hayro 0.9.0. The old PDFium extraction/reconstruction experiments are excluded unless the explicit `pdfium-experiments` Cargo feature is enabled; that feature alone retains the historical DLL loader. Its version/provenance/notices remain under src-tauri/assets/pdfium for those experiments. Normal desktop builds have no PDFium dependency or payload. Existing source/edition identities, logical page geometry and the three-page Continuous cache remain authoritative. Publication fonts retain exact legacy/current bytes and OFL/provenance under src-tauri/assets/fonts. The local MIT DjVu patch and notices remain in vendor/djvu-jb2.
 
 Original application code and project-owned artwork are MIT; source specifications and dependencies retain their own terms. See LICENSE_SCOPE.md, ../THIRD_PARTY_NOTICES.md and ../licenses/ASSETS.md. The pinned FB2 schema set retains its repository-wide BSD-2-Clause license and complete notice; UI migration does not change those rights.
 

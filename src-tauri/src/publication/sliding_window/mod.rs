@@ -12,8 +12,8 @@ mod scoring;
 pub mod search_diagnostics;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
 const TOP: f32 = 72.;
-const CAPACITY: f32 = BOTTOM - TOP;
 const BEAM: usize = 4;
 const PAGE_BREAKS: usize = 4;
 const TEXT_EDGE_TOLERANCE: f32 = 3.;
@@ -99,8 +99,8 @@ fn flow_boxes(model: &Publication) -> Vec<LayoutBox> {
                 Block::Image { .. } => FlowBehavior::Occupancy,
                 _ => FlowBehavior::Spacing,
             },
-            preferred: [RIGHT - LEFT, 0.],
-            minimum: [220., 28.],
+            preferred: [page_right() - page_left(), 0.],
+            minimum: [(page_right() - page_left()).min(220.), 28.],
         })
         .collect()
 }
@@ -348,8 +348,8 @@ impl Engine<'_, '_> {
         let mut w = image.layout.preferred[0];
         let mut h = image.layout.preferred[1];
         if policy.full || image.cover {
-            let s = ((RIGHT - LEFT) / w)
-                .min(CAPACITY / h)
+            let s = ((page_right() - page_left()) / w)
+                .min(page_capacity() / h)
                 .min(image.intrinsic[0] / w);
             w *= s;
             h *= s;
@@ -361,7 +361,7 @@ impl Engine<'_, '_> {
             return Err("image below minimum size".into());
         }
         let mut top = if policy.bottom && !oldest && !image.cover {
-            BOTTOM - h
+            page_bottom() - h
         } else {
             y + if oldest || image.cover {
                 0.
@@ -372,30 +372,31 @@ impl Engine<'_, '_> {
         for r in regions {
             top = top.max(r[1] + r[3] + 56.);
         }
-        let centered = image.cover
+        let centered = super::super::profile::centered_images()
+            || image.cover
             || policy.full
-            || w >= (RIGHT - LEFT) * 0.7
-            || (self.alternating_wraps && RIGHT - LEFT - w - 12. < 220.);
+            || w >= (page_right() - page_left()) * 0.7
+            || (self.alternating_wraps && page_right() - page_left() - w - 12. < 220.);
         let left = if centered {
-            (LEFT + RIGHT - w) / 2.
+            (page_left() + page_right() - w) / 2.
         } else if self.alternating_wraps {
             if wrap_count.is_multiple_of(2) {
-                RIGHT - w
+                page_right() - w
             } else {
-                LEFT
+                page_left()
             }
         } else if block.is_multiple_of(2) ^ (policy.side == 1) {
-            LEFT
+            page_left()
         } else {
-            RIGHT - w
+            page_right() - w
         };
         let b = [left, top, w, h];
-        if top < TOP || top + h > BOTTOM + 0.01 {
+        if top < page_top() || top + h > page_bottom() + 0.01 {
             return Err("image outside content bounds".into());
         }
         let side = if centered {
             "full"
-        } else if left == LEFT {
+        } else if left == page_left() {
             "left"
         } else {
             "right"
@@ -412,7 +413,7 @@ impl Engine<'_, '_> {
                 side: side.into(),
                 policy: policy.id,
                 intentional_side_space: image.cover || image.intrinsic[0] >= image.intrinsic[1],
-                anchor_distance: ((top - y) / CAPACITY).abs() + if oldest { 1. } else { 0. },
+                anchor_distance: ((top - y) / page_capacity()).abs() + if oldest { 1. } else { 0. },
             },
         ))
     }
@@ -437,15 +438,15 @@ impl Engine<'_, '_> {
         let mut endpoints = vec![];
         let mut state = initial.clone();
         let mut page = PageLayout {
-            width: WIDTH,
-            height: HEIGHT,
+            width: page_width(),
+            height: page_height(),
             items: vec![],
         };
         if !state.pending.is_empty() {
             let a = note_layout::allocate_with_policy(
                 state.pending.clone(),
                 &self.notes,
-                CAPACITY,
+                page_capacity(),
                 self.paragraphs.editorial,
             );
             if a.slices.is_empty() {
@@ -464,7 +465,7 @@ impl Engine<'_, '_> {
                 image_plan: plan.key(),
             }]);
         }
-        let mut y = TOP;
+        let mut y = page_top();
         let mut last_gap = 0.;
         let mut occupied = vec![];
         let mut decisions = vec![];
@@ -630,7 +631,7 @@ impl Engine<'_, '_> {
                         if bottom > y {
                             y = bottom + 6.;
                         }
-                        if y + 108. > BOTTOM && !page.items.is_empty() {
+                        if y + 108. > page_bottom() && !page.items.is_empty() {
                             break;
                         }
                         heading_pending = true;
@@ -671,12 +672,12 @@ impl Engine<'_, '_> {
                     } else {
                         28.
                     };
-                    let (mut left, mut right) = (LEFT, RIGHT);
+                    let (mut left, mut right) = (page_left(), page_right());
                     let mut obstacle_bottom = y;
                     for r in &occupied {
                         if y + height > r[1] && y < r[1] + r[3] {
                             obstacle_bottom = obstacle_bottom.max(r[1] + r[3]);
-                            if r[0] + r[2] / 2. < (LEFT + RIGHT) / 2. {
+                            if r[0] + r[2] / 2. < (page_left() + page_right()) / 2. {
                                 left = left.max(r[0] + r[2] + 12.);
                             } else {
                                 right = right.min(r[0] - 12.);
@@ -716,13 +717,14 @@ impl Engine<'_, '_> {
                             .map(|&note| note_layout::Pending { note, offset: 0 })
                             .collect(),
                         &self.notes,
-                        (CAPACITY * FOOTNOTE_STYLE.max_fraction).min(BOTTOM - main_bottom),
+                        (page_capacity() * footnote_style().max_fraction)
+                            .min(page_bottom() - main_bottom),
                         self.paragraphs.editorial,
                     );
                     let required = allocation.height;
-                    if y + row.height > BOTTOM - required + TEXT_EDGE_TOLERANCE
+                    if y + row.height > page_bottom() - required + TEXT_EDGE_TOLERANCE
                         || main_bottom + required
-                            > BOTTOM
+                            > page_bottom()
                                 + if occupied.is_empty() {
                                     TEXT_EDGE_TOLERANCE
                                 } else {
@@ -738,7 +740,7 @@ impl Engine<'_, '_> {
                         optimizer::translate(&mut item, 0., y);
                         page.items.push(item);
                     }
-                    if right - left < RIGHT - LEFT - 1. && row.chars < 16 {
+                    if right - left < page_right() - page_left() - 1. && row.chars < 16 {
                         narrow += (16 - row.chars) as f64 / 16.;
                     }
                     row_bands.push([left, y, right - left, row.height + row.gap]);
@@ -763,7 +765,7 @@ impl Engine<'_, '_> {
                 }
             }
             if !heading_pending
-                && (!refs.is_empty() || y >= BOTTOM - 140.)
+                && (!refs.is_empty() || y >= page_bottom() - 140.)
                 && !page.items.is_empty()
             {
                 if let Ok(draft) = self.finish(
@@ -798,7 +800,7 @@ impl Engine<'_, '_> {
                     }
                 }
             }
-            if y >= BOTTOM {
+            if y >= page_bottom() {
                 break;
             }
         }
@@ -887,7 +889,7 @@ impl Engine<'_, '_> {
                     });
                 if !wrapped {
                     let old = d.bounds;
-                    d.bounds[0] = (LEFT + RIGHT - d.bounds[2]) / 2.;
+                    d.bounds[0] = (page_left() + page_right() - d.bounds[2]) / 2.;
                     d.side = "full".into();
                     for item in &mut page.items {
                         if let Item::Image { bounds, .. } = item
@@ -927,13 +929,13 @@ impl Engine<'_, '_> {
             .iter()
             .map(bounds)
             .map(|b| b[1] + b[3])
-            .fold(y.min(BOTTOM), f32::max);
+            .fold(y.min(page_bottom()), f32::max);
         let a = note_layout::allocate_with_policy(
             refs.iter()
                 .map(|&note| note_layout::Pending { note, offset: 0 })
                 .collect(),
             &self.notes,
-            (CAPACITY * FOOTNOTE_STYLE.max_fraction).min(BOTTOM - main_bottom),
+            (page_capacity() * footnote_style().max_fraction).min(page_bottom() - main_bottom),
             self.paragraphs.editorial,
         );
         if !refs.is_empty() && a.slices.is_empty() {
@@ -985,7 +987,8 @@ impl Engine<'_, '_> {
         );
         if self.production && !intentional {
             // Two empty line slots cost more than a single continuation line.
-            cost.whitespace = 2. * f64::from(((BOTTOM - main_bottom - a.height) / 28.).max(0.));
+            cost.whitespace =
+                2. * f64::from(((page_bottom() - main_bottom - a.height) / 28.).max(0.));
             cost.widow_orphan /= 18.;
         }
         if self.production && self.interior_gaps {
@@ -1224,11 +1227,11 @@ pub fn validate_geometry(page: &PageLayout) -> Result<()> {
         if b.iter().any(|v| !v.is_finite())
             || b[2] < 0.
             || b[3] < 0.
-            || b[0] < LEFT - 1.
-            || b[0] + b[2] > RIGHT + 1.
-            || b[1] < TOP - 1.
+            || b[0] < page_left() - 1.
+            || b[0] + b[2] > page_right() + 1.
+            || b[1] < page_top() - 1.
             || b[1] + b[3]
-                > BOTTOM
+                > page_bottom()
                     + if matches!(item, Item::Image { .. }) {
                         1.
                     } else {
@@ -1282,12 +1285,14 @@ fn make_engine<'a, 'b>(
                 record,
                 crate::publication::images::MAX_IMAGE_BYTES,
             )?)?;
-            let max_width = if h > w && !cover {
-                (RIGHT - LEFT) / 2.
+            let max_width = if h > w && !cover && !super::super::profile::centered_images() {
+                (page_right() - page_left()) / 2.
             } else {
-                RIGHT - LEFT
+                page_right() - page_left()
             };
-            let s = (max_width / w as f32).min(CAPACITY / h as f32).min(1.);
+            let s = (max_width / w as f32)
+                .min(page_capacity() / h as f32)
+                .min(1.);
             let preferred = [w as f32 * s, h as f32 * s];
             images.insert(
                 i,
@@ -1369,7 +1374,9 @@ pub fn publish(
     let mut engine = make_engine(model, &faces, root, manifest)?;
     engine.interior_gaps = manifest.publisher_version >= 18;
     engine.production = matches!(strategy, CompositionStrategy::ProductionV22);
-    engine.image_groups = engine.production && manifest.publisher_version >= 27;
+    engine.image_groups = engine.production
+        && manifest.publisher_version >= 27
+        && !super::super::profile::centered_images();
     engine.alternating_wraps = engine.production && manifest.publisher_version >= 19;
     engine.wrap_tail_space = engine.production && manifest.publisher_version >= 20;
     engine.diversity = matches!(
@@ -1406,8 +1413,8 @@ pub fn publish(
             &serde_json::to_vec(page)?,
         )?);
         manifest.pages.push(PageInfo {
-            width: WIDTH,
-            height: HEIGHT,
+            width: page_width(),
+            height: page_height(),
             dpi: None,
         });
         storage_ms += timer.elapsed().as_secs_f64() * 1000.;
@@ -1473,7 +1480,15 @@ pub fn audit_paragraphs(
         let mut rows = vec![];
         let mut offset = *start;
         while offset < *end {
-            let r = composer.row(model, block, offset, LEFT, RIGHT, &faces, &mut resolver)?;
+            let r = composer.row(
+                model,
+                block,
+                offset,
+                page_left(),
+                page_right(),
+                &faces,
+                &mut resolver,
+            )?;
             offset = r.end;
             rows.push(r);
         }

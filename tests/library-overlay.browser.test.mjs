@@ -15,7 +15,7 @@ test('Library tab overlays unchanged viewport and persists edge, position and wi
     await expect(page.getByRole('button', { name: 'Ready', exact: true })).toBeVisible();
     await toggle.click(); await expect(tab).toHaveAttribute('aria-expanded', 'false');
     assert.deepEqual(await workspace.boundingBox(), before);
-    assert.equal(before.width, 1096, 'only two 2px side rails; no dock strip or reserved columns');
+    assert.equal(before.width, 1100, 'reading workspace spans the full window without reserved side rails');
     await tab.click(); await expect(tab).toHaveAttribute('aria-expanded', 'true');
     assert.deepEqual(await workspace.boundingBox(), before);
     await page.getByRole('separator', { name: 'Library width' }).press('ArrowRight');
@@ -31,7 +31,8 @@ test('Library tab overlays unchanged viewport and persists edge, position and wi
     await page.setViewportSize({ width: 560, height: 800 });
     const narrow = await workspace.boundingBox();
     await tab.click(); assert.deepEqual(await workspace.boundingBox(), narrow);
-    await expect(page.locator('[data-library-id="book:1"]')).toBeVisible();
+    await expect(page.locator('[data-compact-book="book:1"]')).toBeVisible();
+    await expect(page.locator('[data-dui-control-id=libraryTree]')).toBeHidden();
 
     await page.screenshot({ path: testArtifact('library-overlay/open-right.png'), animations: 'disabled' });
     await tab.click();

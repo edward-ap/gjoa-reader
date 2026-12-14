@@ -116,7 +116,8 @@ export async function settingsDialog(library, settings, book, save) {
     language.value.set(defaults.language); theme.value.set(defaults.uiTheme);
     appearance.value.set(pageColor(defaults.pageAppearance)); background.value.set(defaults.workspaceBackground);
   } }, accept: async () => {
-    const next = { version:1, language:language.value.get(), uiTheme:theme.value.get(), pageAppearance:colorAppearance(appearance.value.get(), settings.pageAppearance), workspaceBackground:background.value.get() };
+    const next = { ...settings, version:1, language:language.value.get(), uiTheme:theme.value.get(), pageAppearance:colorAppearance(appearance.value.get(), settings.pageAppearance), workspaceBackground:background.value.get() };
+    delete next.customTheme;
     if(customTheme) next.customTheme = customTheme;
     await save(next); accepted = next;
   } }); } finally { applyChrome(accepted); }

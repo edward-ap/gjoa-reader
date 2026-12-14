@@ -14,9 +14,11 @@ fn with_library<T>(
     app: &tauri::AppHandle,
     operation: impl FnOnce(&mut Library) -> library::Result<T>,
 ) -> Result<T> {
+    let profile = crate::preferences::publishing_profile(app)?;
     let state = app.state::<LibraryState>();
     let mut guard = state.0.lock().map_err(|e| e.to_string())?;
     let library = guard.as_mut().map_err(|e| e.to_string())?;
+    library.publishing_profile = profile;
     operation(library).map_err(|e| e.to_string())
 }
 #[tauri::command]

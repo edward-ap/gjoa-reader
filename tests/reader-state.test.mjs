@@ -5,7 +5,7 @@ import { createProgressWriter } from '../frontend/progress-store.js';
 
 test('reader defaults, restore, and separate view/zoom modes', () => {
   const state = new ReaderState();
-  assert.deepEqual([state.viewMode, state.zoomMode, state.pageIndex], ['single', 'fit', 0]);
+  assert.deepEqual([state.viewMode, state.zoomMode, state.pageIndex], ['single', 'manual', 0]);
   state.open({ pageCount: 772 });
   assert.equal(state.pageIndex, 0);
   state.open({ pageCount: 772, initialPageIndex: 386 });
@@ -25,7 +25,7 @@ test('page input uses whole 1-based pages; invalid and empty values never naviga
   }
 });
 
-test('navigation retains fit/manual semantics and opening resets to fit', () => {
+test('navigation retains fit/manual semantics and opening resets to 100%', () => {
   const state = new ReaderState();
   state.open({ pageCount: 100 });
   for (const mode of ['fit', 'fit-width', 'manual']) {
@@ -40,7 +40,8 @@ test('navigation retains fit/manual semantics and opening resets to fit', () => 
   assert.equal(state.navigate(-1), false);
   assert.equal(state.pageIndex, 2);
   state.open({ pageCount: 100, initialPageIndex: 49 });
-  assert.equal(state.zoomMode, 'fit');
+  assert.equal(state.zoomMode, 'manual');
+  assert.equal(state.zoom, 1);
   assert.equal(state.pageIndex, 49);
 });
 

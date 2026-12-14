@@ -1,0 +1,561 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-13",
+  "scope": "License texts for the 22 newly locked crates added by cosmic-text fallback; additive to the frozen 2026-11-01 baseline inventory. Includes build and non-Windows dependencies, not a claim about executable composition. Existing dependency notices remain applicable.",
+  "packages": [
+    {
+      "name": "bytemuck_derive",
+      "version": "1.12.1",
+      "declaredLicense": "Zlib OR Apache-2.0 OR MIT",
+      "repository": "https://github.com/Lokathor/bytemuck",
+      "upstreamCommit": "839ee557dd9b1ac5a0b0155cabba71f96b4ccd06",
+      "sourceArchive": {
+        "downloadUrl": "https://static.crates.io/crates/bytemuck_derive/bytemuck_derive-1.12.1.crate",
+        "sha256": "6a1f896587b6f2c069c73d2f0913e2d590c3990285cd2f0b6aa02b786b4c679c",
+        "verified": true
+      },
+      "files": [
+        {
+          "path": "licenses/rust/bytemuck_derive-1.12.1/LICENSE-APACHE",
+          "bytes": 10398,
+          "sha256": "e3ba223bb1423f0aad8c3dfce0fe3148db48926d41e6fbc3afbbf5ff9e1c89cb",
+          "source": "verified crate archive: LICENSE-APACHE"
+        },
+        {
+          "path": "licenses/rust/bytemuck_derive-1.12.1/LICENSE-MIT",
+          "bytes": 1110,
+          "sha256": "9df9ba60a11af705f2e451b53762686e615d86f76b169cf075c3237730dbd7e2",
+          "source": "verified crate archive: LICENSE-MIT"
+        },
+        {
+          "path": "licenses/rust/bytemuck_derive-1.12.1/LICENSE-ZLIB",
+          "bytes": 851,
+          "sha256": "84b34dd7608f7fb9b17bd588a6bf392bf7de504e2716f024a77d89f1b145a151",
+          "source": "verified crate archive: LICENSE-ZLIB"
+        }
+      ]
+    },
+    {
+      "name": "cosmic-text",
+      "version": "0.19.0",
+      "declaredLicense": "MIT OR Apache-2.0",
+      "repository": "https://github.com/pop-os/cosmic-text",
+      "upstreamCommit": "c24886c2471e5606587c46090cd25dbbf209186b",
+      "sourceArchive": {
+        "downloadUrl": "https://static.crates.io/crates/cosmic-text/cosmic-text-0.19.0.crate",
+        "sha256": "be17b688510d934ce13f48a2beba700e11583e281e0fda99c22bb256a14eda73",
+        "verified": true
+      },
+      "files": [
+        {
+          "path": "licenses/rust/cosmic-text-0.19.0/LICENSE-APACHE",
+          "bytes": 11357,
+          "sha256": "000b4962e6b27176a0ff89cce4be555b16472cafb5671eb2804a8fdac6854793",
+          "source": "verified crate archive: LICENSE-APACHE"
+        },
+        {
+          "path": "licenses/rust/cosmic-text-0.19.0/LICENSE-MIT",
+          "bytes": 1075,
+          "sha256": "95557bafe728379e206f3b6d4aceeaa054d271c71d722411a6222e2dec01138c",
+          "source": "verified crate archive: LICENSE-MIT"
+        }
+      ]
+    },
+    {
+      "name": "font-types",
+      "version": "0.11.3",
+      "declaredLicense": "MIT OR Apache-2.0",
+      "repository": "https://github.com/googlefonts/fontations",
+      "upstreamCommit": "9af3f3188ab5522e23446a1fb98135cb3f7d96b6",
+      "sourceArchive": {
+        "downloadUrl": "https://static.crates.io/crates/font-types/font-types-0.11.3.crate",
+        "sha256": "5b38ad915f6dadd993ced50848a8291a543bd41ca62bc10740d5e64e2ab4cfd7",
+        "verified": true
+      },
+      "files": [
+        {
+          "path": "licenses/rust/font-types-0.11.3/LICENSE-APACHE",
+          "bytes": 9695,
+          "sha256": "a14f7d685a79c0f4fb64aee305527a6d5fa55f2401f4e6d688d7b1301868e6c0",
+          "source": "verified crate archive: LICENSE-APACHE"
+        },
+        {
+          "path": "licenses/rust/font-types-0.11.3/LICENSE-MIT",
+          "bytes": 1058,
+          "sha256": "8a62fa27ffdccc3df19dce90f8bb3d572e27aecffc1a383d0c2601834dcec434",
+          "source": "verified crate archive: LICENSE-MIT"
+        }
+      ]
+    },
+    {
+      "name": "font-types",
+      "version": "0.12.7",
+      "declaredLicense": "MIT OR Apache-2.0",
+      "repository": "https://github.com/googlefonts/fontations",
+      "upstreamCommit": "ef666662f5985965bbbb726c4f77d15481831a1b",
+      "sourceArchive": {
+        "downloadUrl": "https://static.crates.io/crates/font-types/font-types-0.12.7.crate",
+        "sha256": "835ae9d781464a79026cde387f9cbc650c9a4909d7cf7e658b127e3c35d2f35d",
+        "verified": true
+      },
+      "files": [
+        {
+          "path": "licenses/rust/font-types-0.12.7/LICENSE-APACHE",
+          "bytes": 9701,
+          "sha256": "eba684204073ed715c4abb48129acdfd2bff8ae48339e6a7da3b341d3027b7f0",
+          "source": "verified crate archive: LICENSE-APACHE"
+        },
+        {
+          "path": "licenses/rust/font-types-0.12.7/LICENSE-MIT",
+          "bytes": 1065,
+          "sha256": "7b4c9a3946dfcea7967582760e963e27799e225dcf20565c8ef55324bb017427",
+          "source": "verified crate archive: LICENSE-MIT"
+        }
+      ]
+    },
+    {
+      "name": "fontconfig-parser",
+      "version": "0.5.8",
+      "declaredLicense": "MIT",
+      "repository": "https://github.com/Riey/fontconfig-parser",
+      "upstreamCommit": "b8a29fbb7fcf217b3cb74c0e77040e1d61a61922",
+      "sourceArchive": {
+        "downloadUrl": "https://static.crates.io/crates/fontconfig-parser/fontconfig-parser-0.5.8.crate",
+        "sha256": "bbc773e24e02d4ddd8395fd30dc147524273a83e54e0f312d986ea30de5f5646",
+        "verified": true
+      },
+      "files": [
+        {
+          "path": "licenses/rust/fontconfig-parser-0.5.8/LICENSE",
+          "bytes": 1082,
+          "sha256": "1f90908c18012716ff9965086920050b7d31ad2a9da41e3473a6a5a46e9c908f",
+          "source": "verified crate archive: LICENSE"
+        }
+      ]
+    },
+    {
+      "name": "fontdb",
+      "version": "0.23.0",
+      "declaredLicense": "MIT",
+      "repository": "https://github.com/RazrFalcon/fontdb",
+      "upstreamCommit": "62cfd96671eba4debe73eeecf541b1a3a051d223",
+      "sourceArchive": {
+        "downloadUrl": "https://static.crates.io/crates/fontdb/fontdb-0.23.0.crate",
+        "sha256": "457e789b3d1202543297a350643cf459f836cade38934e7a4cf6a39e7cde2905",
+        "verified": true
+      },
+      "files": [
+        {
+          "path": "licenses/rust/fontdb-0.23.0/LICENSE",
+          "bytes": 1083,
+          "sha256": "59a1fdac3bd550043599bd159fd70f09a1108c2b09e3751d39b11e1ff8e51f00",
+          "source": "verified crate archive: LICENSE"
+        }
+      ]
+    },
+    {
+      "name": "harfrust",
+      "version": "0.5.2",
+      "declaredLicense": "MIT",
+      "repository": "https://github.com/harfbuzz/harfrust",
+      "upstreamCommit": "efdae3142ab76a2f1524d72cff9e3dfdc5afd7ca",
+      "sourceArchive": {
+        "downloadUrl": "https://static.crates.io/crates/harfrust/harfrust-0.5.2.crate",
+        "sha256": "9da2e5ae821f6e96664977bf974d6d6a2d6682f9ccee23e62ec1d134246845f9",
+        "verified": true
+      },
+      "files": [
+        {
+          "path": "licenses/rust/harfrust-0.5.2/LICENSE",
+          "bytes": 1117,
+          "sha256": "3a7c3f0b887abb7c638faf022d29257418458614c6724b120ceeffb279f9c7d2",
+          "source": "https://raw.githubusercontent.com/harfbuzz/harfrust/efdae3142ab76a2f1524d72cff9e3dfdc5afd7ca/LICENSE"
+        }
+      ]
+    },
+    {
+      "name": "linebender_resource_handle",
+      "version": "0.1.1",
+      "declaredLicense": "Apache-2.0 OR MIT",
+      "repository": "https://github.com/linebender/raw_resource_handle",
+      "upstreamCommit": "bd8694ffca7550e8d569346c50de5fdcb5c51a7f",
+      "sourceArchive": {
+        "downloadUrl": "https://static.crates.io/crates/linebender_resource_handle/linebender_resource_handle-0.1.1.crate",
+        "sha256": "d4a5ff6bcca6c4867b1c4fd4ef63e4db7436ef363e0ad7531d1558856bae64f4",
+        "verified": true
+      },
+      "files": [
+        {
+          "path": "licenses/rust/linebender_resource_handle-0.1.1/LICENSE-APACHE",
+          "bytes": 10173,
+          "sha256": "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9",
+          "source": "verified crate archive: LICENSE-APACHE"
+        },
+        {
+          "path": "licenses/rust/linebender_resource_handle-0.1.1/LICENSE-MIT",
+          "bytes": 1036,
+          "sha256": "508a77d2e7b51d98adeed32648ad124b7b30241a8e70b2e72c99f92d8e5874d1",
+          "source": "verified crate archive: LICENSE-MIT"
+        }
+      ]
+    },
+    {
+      "name": "memmap2",
+      "version": "0.9.12",
+      "declaredLicense": "MIT OR Apache-2.0",
+      "repository": "https://github.com/RazrFalcon/memmap2-rs",
+      "upstreamCommit": "4692b056b327aa08dace3a7e345a99e4cff77534",
+      "sourceArchive": {
+        "downloadUrl": "https://static.crates.io/crates/memmap2/memmap2-0.9.12.crate",
+        "sha256": "6b0ca1155a9ecc25aa12e8313a119f32edf0255fea2f44839c4ac0a12b2ac157",
+        "verified": true
+      },
+      "files": [
+        {
+          "path": "licenses/rust/memmap2-0.9.12/LICENSE-APACHE",
+          "bytes": 10835,
+          "sha256": "04ea4849dba9dcae07113850c6f1b1a69052c625210639914eee352023f750ad",
+          "source": "verified crate archive: LICENSE-APACHE"
+        },
+        {
+          "path": "licenses/rust/memmap2-0.9.12/LICENSE-MIT",
+          "bytes": 1091,
+          "sha256": "0d25d03b5ab49576178ad0cae7a2648d12c17ad0452fe49c07e55e4b59aa5257",
+          "source": "verified crate archive: LICENSE-MIT"
+        }
+      ]
+    },
+    {
+      "name": "rangemap",
+      "version": "1.8.0",
+      "declaredLicense": "MIT/Apache-2.0",
+      "repository": "https://github.com/jeffparsons/rangemap",
+      "upstreamCommit": "26a5d2a95e93d18478a91ee2288ac232f67f414e",
+      "sourceArchive": {
+        "downloadUrl": "https://static.crates.io/crates/rangemap/rangemap-1.8.0.crate",
+        "sha256": "a611d15b50743feb4c76b7d03edcb0e64f399c26961e4efe6975bc398be6aa3d",
+        "verified": true
+      },
+      "files": [
+        {
+          "path": "licenses/rust/rangemap-1.8.0/LICENSE-APACHE",
+          "bytes": 10837,
+          "sha256": "1c7745cc26c7294bc9dbc883bcd50700b99a8c0f4859bfce84ec555098ce1ab5",
+          "source": "verified crate archive: LICENSE-APACHE"
+        },
+        {
+          "path": "licenses/rust/rangemap-1.8.0/LICENSE-MIT",
+          "bytes": 1055,
+          "sha256": "29a4c3823ee29ee5a97c145574a1bac20629fd5e6708be1df0d25bab563e093c",
+          "source": "verified crate archive: LICENSE-MIT"
+        }
+      ]
+    },
+    {
+      "name": "read-fonts",
+      "version": "0.37.0",
+      "declaredLicense": "MIT OR Apache-2.0",
+      "repository": "https://github.com/googlefonts/fontations",
+      "upstreamCommit": "338e2c0dcf3646554ae57b852705092a7611e230",
+      "sourceArchive": {
+        "downloadUrl": "https://static.crates.io/crates/read-fonts/read-fonts-0.37.0.crate",
+        "sha256": "7b634fabf032fab15307ffd272149b622260f55974d9fad689292a5d33df02e5",
+        "verified": true
+      },
+      "files": [
+        {
+          "path": "licenses/rust/read-fonts-0.37.0/LICENSE-APACHE",
+          "bytes": 9695,
+          "sha256": "a14f7d685a79c0f4fb64aee305527a6d5fa55f2401f4e6d688d7b1301868e6c0",
+          "source": "verified crate archive: LICENSE-APACHE"
+        },
+        {
+          "path": "licenses/rust/read-fonts-0.37.0/LICENSE-MIT",
+          "bytes": 1058,
+          "sha256": "8a62fa27ffdccc3df19dce90f8bb3d572e27aecffc1a383d0c2601834dcec434",
+          "source": "verified crate archive: LICENSE-MIT"
+        }
+      ]
+    },
+    {
+      "name": "read-fonts",
+      "version": "0.41.0",
+      "declaredLicense": "MIT OR Apache-2.0",
+      "repository": "https://github.com/googlefonts/fontations",
+      "upstreamCommit": "cd4aaef57887dd1d8a5875e38c406843e66c9cab",
+      "sourceArchive": {
+        "downloadUrl": "https://static.crates.io/crates/read-fonts/read-fonts-0.41.0.crate",
+        "sha256": "046a7d674daf459825b32f5062056d6882db0d2f5a479fbd76ccfc870ac18709",
+        "verified": true
+      },
+      "files": [
+        {
+          "path": "licenses/rust/read-fonts-0.41.0/LICENSE-APACHE",
+          "bytes": 9701,
+          "sha256": "eba684204073ed715c4abb48129acdfd2bff8ae48339e6a7da3b341d3027b7f0",
+          "source": "verified crate archive: LICENSE-APACHE"
+        },
+        {
+          "path": "licenses/rust/read-fonts-0.41.0/LICENSE-MIT",
+          "bytes": 1065,
+          "sha256": "7b4c9a3946dfcea7967582760e963e27799e225dcf20565c8ef55324bb017427",
+          "source": "verified crate archive: LICENSE-MIT"
+        }
+      ]
+    },
+    {
+      "name": "roxmltree",
+      "version": "0.20.0",
+      "declaredLicense": "MIT OR Apache-2.0",
+      "repository": "https://github.com/RazrFalcon/roxmltree",
+      "upstreamCommit": "6dffb22cb4113a168928ca9a2eec3c2961820a98",
+      "sourceArchive": {
+        "downloadUrl": "https://static.crates.io/crates/roxmltree/roxmltree-0.20.0.crate",
+        "sha256": "6c20b6793b5c2fa6553b250154b78d6d0db37e72700ae35fad9387a46f487c97",
+        "verified": true
+      },
+      "files": [
+        {
+          "path": "licenses/rust/roxmltree-0.20.0/LICENSE-APACHE",
+          "bytes": 10847,
+          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+          "source": "verified crate archive: LICENSE-APACHE"
+        },
+        {
+          "path": "licenses/rust/roxmltree-0.20.0/LICENSE-MIT",
+          "bytes": 1083,
+          "sha256": "fffe218c1e349e1d482a05677f2ce850502f88298174d77f6ac7c04821db7899",
+          "source": "verified crate archive: LICENSE-MIT"
+        }
+      ]
+    },
+    {
+      "name": "self_cell",
+      "version": "1.3.0",
+      "declaredLicense": "Apache-2.0 OR GPL-2.0-only",
+      "repository": "https://github.com/Voultapher/self_cell",
+      "upstreamCommit": "93cb06e430e7516ac9b436029a15127782b6c2b6",
+      "sourceArchive": {
+        "downloadUrl": "https://static.crates.io/crates/self_cell/self_cell-1.3.0.crate",
+        "sha256": "2ab42ca02749e120097e328d91d415325bdf43b1c72c4c8badf37375fe40a813",
+        "verified": true
+      },
+      "files": [
+        {
+          "path": "licenses/rust/self_cell-1.3.0/LICENSE-APACHE",
+          "bytes": 11357,
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+          "source": "verified crate archive: LICENSE-APACHE"
+        },
+        {
+          "path": "licenses/rust/self_cell-1.3.0/LICENSE-GPLv2",
+          "bytes": 18091,
+          "sha256": "f9c375a1be4a41f7b70301dd83c91cb89e41567478859b77eef375a52d782505",
+          "source": "verified crate archive: LICENSE-GPLv2"
+        }
+      ]
+    },
+    {
+      "name": "skrifa",
+      "version": "0.40.0",
+      "declaredLicense": "MIT OR Apache-2.0",
+      "repository": "https://github.com/googlefonts/fontations",
+      "upstreamCommit": "338e2c0dcf3646554ae57b852705092a7611e230",
+      "sourceArchive": {
+        "downloadUrl": "https://static.crates.io/crates/skrifa/skrifa-0.40.0.crate",
+        "sha256": "7fbdfe3d2475fbd7ddd1f3e5cf8288a30eb3e5f95832829570cd88115a7434ac",
+        "verified": true
+      },
+      "files": [
+        {
+          "path": "licenses/rust/skrifa-0.40.0/LICENSE-APACHE",
+          "bytes": 9695,
+          "sha256": "a14f7d685a79c0f4fb64aee305527a6d5fa55f2401f4e6d688d7b1301868e6c0",
+          "source": "verified crate archive: LICENSE-APACHE"
+        },
+        {
+          "path": "licenses/rust/skrifa-0.40.0/LICENSE-MIT",
+          "bytes": 1058,
+          "sha256": "8a62fa27ffdccc3df19dce90f8bb3d572e27aecffc1a383d0c2601834dcec434",
+          "source": "verified crate archive: LICENSE-MIT"
+        }
+      ]
+    },
+    {
+      "name": "skrifa",
+      "version": "0.44.0",
+      "declaredLicense": "MIT OR Apache-2.0",
+      "repository": "https://github.com/googlefonts/fontations",
+      "upstreamCommit": "b373cdbc6043a791fb23b3e0f413649458f5e63a",
+      "sourceArchive": {
+        "downloadUrl": "https://static.crates.io/crates/skrifa/skrifa-0.44.0.crate",
+        "sha256": "819ab7d62b1d3e72d9d9dea5650bac30424f9111364bb94928dbf5ecad1baa68",
+        "verified": true
+      },
+      "files": [
+        {
+          "path": "licenses/rust/skrifa-0.44.0/LICENSE-APACHE",
+          "bytes": 9701,
+          "sha256": "eba684204073ed715c4abb48129acdfd2bff8ae48339e6a7da3b341d3027b7f0",
+          "source": "verified crate archive: LICENSE-APACHE"
+        },
+        {
+          "path": "licenses/rust/skrifa-0.44.0/LICENSE-MIT",
+          "bytes": 1065,
+          "sha256": "7b4c9a3946dfcea7967582760e963e27799e225dcf20565c8ef55324bb017427",
+          "source": "verified crate archive: LICENSE-MIT"
+        }
+      ]
+    },
+    {
+      "name": "slotmap",
+      "version": "1.1.1",
+      "declaredLicense": "Zlib",
+      "repository": "https://github.com/orlp/slotmap",
+      "upstreamCommit": "2d56154b9b628f7d7a506f24ebc4f55a13ec8fed",
+      "sourceArchive": {
+        "downloadUrl": "https://static.crates.io/crates/slotmap/slotmap-1.1.1.crate",
+        "sha256": "bdd58c3c93c3d278ca835519292445cb4b0d4dc59ccfdf7ceadaab3f8aeb4038",
+        "verified": true
+      },
+      "files": [
+        {
+          "path": "licenses/rust/slotmap-1.1.1/LICENSE",
+          "bytes": 884,
+          "sha256": "6cec81441b2ab2b5090954c1fb5d0bcca81b86487b5849061fa8952d20ef67d4",
+          "source": "verified crate archive: LICENSE"
+        }
+      ]
+    },
+    {
+      "name": "smol_str",
+      "version": "0.3.7",
+      "declaredLicense": "MIT OR Apache-2.0",
+      "repository": "https://github.com/rust-lang/rust-analyzer/tree/master/lib/smol_str",
+      "upstreamCommit": "81a8e1f6871919611868225d09386d4f830b0cc1",
+      "sourceArchive": {
+        "downloadUrl": "https://static.crates.io/crates/smol_str/smol_str-0.3.7.crate",
+        "sha256": "eeb7109d23f319619d4cc0de5464613c8b7b1a09db2774a58101459cf6be2f10",
+        "verified": true
+      },
+      "files": [
+        {
+          "path": "licenses/rust/smol_str-0.3.7/LICENSE-APACHE",
+          "bytes": 10847,
+          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+          "source": "verified crate archive: LICENSE-APACHE"
+        },
+        {
+          "path": "licenses/rust/smol_str-0.3.7/LICENSE-MIT",
+          "bytes": 1023,
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+          "source": "verified crate archive: LICENSE-MIT"
+        }
+      ]
+    },
+    {
+      "name": "swash",
+      "version": "0.2.10",
+      "declaredLicense": "Apache-2.0 OR MIT",
+      "repository": "https://github.com/dfrg/swash",
+      "upstreamCommit": "7773843df0d63cd468db61a29c152b5e7a99d4ab",
+      "sourceArchive": {
+        "downloadUrl": "https://static.crates.io/crates/swash/swash-0.2.10.crate",
+        "sha256": "6c2499c2d826531388872b2268718aed907a39bd785ab0dcfe57fab26283f92e",
+        "verified": true
+      },
+      "files": [
+        {
+          "path": "licenses/rust/swash-0.2.10/LICENSE-APACHE",
+          "bytes": 10847,
+          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+          "source": "verified crate archive: LICENSE-APACHE"
+        },
+        {
+          "path": "licenses/rust/swash-0.2.10/LICENSE-MIT",
+          "bytes": 1054,
+          "sha256": "122dadfc2eb4de0f4bafcd9eb4e7502cfe338a7965ebd1d18708cc5050f43f76",
+          "source": "verified crate archive: LICENSE-MIT"
+        }
+      ]
+    },
+    {
+      "name": "sys-locale",
+      "version": "0.3.2",
+      "declaredLicense": "MIT OR Apache-2.0",
+      "repository": "https://github.com/1Password/sys-locale",
+      "upstreamCommit": "7026899e5723a593a819abdf46e1d4b3794a4d68",
+      "sourceArchive": {
+        "downloadUrl": "https://static.crates.io/crates/sys-locale/sys-locale-0.3.2.crate",
+        "sha256": "8eab9a99a024a169fe8a903cf9d4a3b3601109bcc13bd9e3c6fff259138626c4",
+        "verified": true
+      },
+      "files": [
+        {
+          "path": "licenses/rust/sys-locale-0.3.2/LICENSE-APACHE",
+          "bytes": 11357,
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+          "source": "verified crate archive: LICENSE-APACHE"
+        },
+        {
+          "path": "licenses/rust/sys-locale-0.3.2/LICENSE-MIT",
+          "bytes": 1066,
+          "sha256": "5cc390ab5e5e6507f467368cbab1297552d64bfd863f4b496c7928508bcfefd8",
+          "source": "verified crate archive: LICENSE-MIT"
+        }
+      ]
+    },
+    {
+      "name": "yazi",
+      "version": "0.2.2",
+      "declaredLicense": "Apache-2.0 OR MIT",
+      "repository": "https://github.com/dfrg/yazi",
+      "upstreamCommit": "e5af2b6218ad549fdf0ba9d780075c671dea01bb",
+      "sourceArchive": {
+        "downloadUrl": "https://static.crates.io/crates/yazi/yazi-0.2.2.crate",
+        "sha256": "ac366ea532fa8ee6a992cec9dea525b1dc284e69702f36c2ab5fbebadc81ec86",
+        "verified": true
+      },
+      "files": [
+        {
+          "path": "licenses/rust/yazi-0.2.2/LICENSE-APACHE",
+          "bytes": 11048,
+          "sha256": "7cfd738c53d61c79f07e348f622bf7707c9084237054d37fbe07788a75f5881c",
+          "source": "verified crate archive: LICENSE-APACHE"
+        },
+        {
+          "path": "licenses/rust/yazi-0.2.2/LICENSE-MIT",
+          "bytes": 1074,
+          "sha256": "df62e3ef3f207c91073fedd78b4156a278681d0dd3f942379242c62c6a71a3ec",
+          "source": "verified crate archive: LICENSE-MIT"
+        }
+      ]
+    },
+    {
+      "name": "zeno",
+      "version": "0.3.3",
+      "declaredLicense": "Apache-2.0 OR MIT",
+      "repository": "https://github.com/dfrg/zeno",
+      "upstreamCommit": "698399439f8035736d01de00cbcdc413b3976a18",
+      "sourceArchive": {
+        "downloadUrl": "https://static.crates.io/crates/zeno/zeno-0.3.3.crate",
+        "sha256": "6df3dc4292935e51816d896edcd52aa30bc297907c26167fec31e2b0c6a32524",
+        "verified": true
+      },
+      "files": [
+        {
+          "path": "licenses/rust/zeno-0.3.3/LICENSE-APACHE",
+          "bytes": 11048,
+          "sha256": "7cfd738c53d61c79f07e348f622bf7707c9084237054d37fbe07788a75f5881c",
+          "source": "verified crate archive: LICENSE-APACHE"
+        },
+        {
+          "path": "licenses/rust/zeno-0.3.3/LICENSE-MIT",
+          "bytes": 1078,
+          "sha256": "34dff8202d63e6df022f4f0ce88dab24f254c35ee0d5958b74dcf74d9eae21cc",
+          "source": "verified crate archive: LICENSE-MIT"
+        }
+      ]
+    }
+  ]
+}

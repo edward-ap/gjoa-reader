@@ -59,7 +59,7 @@ pub(super) fn score(
         whitespace: if intentional {
             0.
         } else {
-            120. * f64::from(((BOTTOM - bottom) / CAPACITY).max(0.)).powi(2)
+            120. * f64::from(((page_bottom() - bottom) / page_capacity()).max(0.)).powi(2)
         },
         narrow_wrap: 12. * narrow,
         widow_orphan: 18. * (orphan + f64::from(one_row)),
@@ -73,7 +73,9 @@ pub(super) fn score(
             .sum(),
         note_split: if pending {
             3. + 8.
-                * f64::from((1. - note_height / (CAPACITY * FOOTNOTE_STYLE.max_fraction)).max(0.))
+                * f64::from(
+                    (1. - note_height / (page_capacity() * footnote_style().max_fraction)).max(0.),
+                )
         } else {
             0.
         },
@@ -112,20 +114,23 @@ pub(super) fn side_void_fraction(images: &[ImageDecision], rows: &[[f32; 4]]) ->
             for d in images {
                 let r = d.bounds;
                 if r[1] <= y && y < r[1] + r[3] {
-                    spans.push(((r[0] - 12.).max(LEFT), (r[0] + r[2] + 12.).min(RIGHT)));
+                    spans.push((
+                        (r[0] - 12.).max(page_left()),
+                        (r[0] + r[2] + 12.).min(page_right()),
+                    ));
                 }
             }
             spans.sort_by(|a, b| a.0.total_cmp(&b.0));
-            let mut right = LEFT;
+            let mut right = page_left();
             let mut covered = 0.;
             for (a, b) in spans {
-                covered += (b.min(RIGHT) - a.max(right).max(LEFT)).max(0.);
+                covered += (b.min(page_right()) - a.max(right).max(page_left())).max(0.);
                 right = right.max(b);
             }
-            empty += ((RIGHT - LEFT) - covered).max(0.) * (pair[1] - pair[0]);
+            empty += ((page_right() - page_left()) - covered).max(0.) * (pair[1] - pair[0]);
         }
     }
-    f64::from(empty / ((RIGHT - LEFT) * CAPACITY))
+    f64::from(empty / ((page_right() - page_left()) * page_capacity()))
 }
 
 /// Full-width empty bands between occupied rows/images, excluding normal gutters.

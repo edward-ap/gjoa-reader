@@ -183,14 +183,14 @@ pub(super) fn measure(
             preferred[c.column] = preferred[c.column].max((length.min(80) as f32).sqrt());
         }
     }
-    let available = RIGHT - LEFT;
+    let available = page_right() - page_left();
     let minimum = (available / columns as f32).min(52.);
     let sum: f32 = preferred.iter().sum();
     let widths: Vec<_> = preferred
         .iter()
         .map(|p| minimum + (available - minimum * columns as f32) * p / sum)
         .collect();
-    let mut offsets = vec![LEFT];
+    let mut offsets = vec![page_left()];
     for w in &widths {
         offsets.push(offsets.last().unwrap() + w);
     }
@@ -271,7 +271,7 @@ pub(super) fn measure(
     }
     // Keep span-connected row groups together when they fit on a page. Larger groups
     // split at baseline bands, so neither glyphs nor cell images are clipped or lost.
-    let capacity = ((BOTTOM - 72.) / STEP) as usize;
+    let capacity = ((page_bottom() - page_top()) / STEP) as usize;
     let mut reach: Vec<_> = (1..=rows).collect();
     for c in cells {
         reach[c.row] = reach[c.row].max(c.row + c.rowspan);

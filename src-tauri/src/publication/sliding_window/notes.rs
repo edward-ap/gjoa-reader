@@ -30,7 +30,7 @@ pub(super) fn measure(
             &reference.label,
             reference.start,
             &spans,
-            FOOTNOTE_STYLE.size,
+            footnote_style().size,
             faces,
             resolver,
         )?;
@@ -40,7 +40,7 @@ pub(super) fn measure(
         }
         let mut label_items = label.runs;
         for item in &mut label_items {
-            optimizer::translate(item, LEFT, FOOTNOTE_STYLE.size);
+            optimizer::translate(item, page_left(), footnote_style().size);
         }
         let mut continued = label_items.clone();
         let marker = " …";
@@ -50,7 +50,15 @@ pub(super) fn measure(
             style: Style::default(),
             link: None,
         }];
-        let mut dots = shape(marker, 0, &synthetic, FOOTNOTE_STYLE.size, faces, resolver)?.runs;
+        let mut dots = shape(
+            marker,
+            0,
+            &synthetic,
+            footnote_style().size,
+            faces,
+            resolver,
+        )?
+        .runs;
         for item in &mut dots {
             if let Item::GlyphRun {
                 glyphs,
@@ -66,7 +74,7 @@ pub(super) fn measure(
                     g.4 = 0;
                 }
             }
-            optimizer::translate(item, LEFT + label.width, FOOTNOTE_STYLE.size);
+            optimizer::translate(item, page_left() + label.width, footnote_style().size);
         }
         continued.extend(dots);
         let mut selected = note.blocks.clone();
@@ -122,7 +130,7 @@ pub(super) fn measure(
                 }
                 Measured::Space => {
                     if let Some(last) = lines.last_mut() {
-                        last.height += FOOTNOTE_STYLE.paragraph_gap;
+                        last.height += footnote_style().paragraph_gap;
                     }
                 }
                 _ => unreachable!(),
@@ -131,7 +139,7 @@ pub(super) fn measure(
         if lines.is_empty() {
             lines.push(Line {
                 items: vec![],
-                height: FOOTNOTE_STYLE.line_height,
+                height: footnote_style().line_height,
             });
         }
         total = total

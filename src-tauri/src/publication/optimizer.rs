@@ -1,14 +1,20 @@
 //! Deterministic, source-neutral page allocation. Shaped lines are immutable.
+use super::profile::{
+    height as page_height, page_bottom, page_capacity, page_top, width as page_width,
+};
 use super::{
     model::Publication,
-    typography::{HEIGHT, Item, PageLayout, WIDTH},
+    typography::{Item, PageLayout},
 };
 use crate::library::Result;
 use serde::Serialize;
-const TOP: f32 = 72.;
-const BOTTOM: f32 = 1032.;
-const CAPACITY: f32 = BOTTOM - TOP;
 // A text row may extend slightly into the bottom margin; never scale its glyphs.
+#[cfg(test)]
+const TOP: f32 = 72.;
+#[cfg(test)]
+const BOTTOM: f32 = 1032.;
+#[cfg(test)]
+const CAPACITY: f32 = BOTTOM - TOP;
 const TEXT_EDGE_TOLERANCE: f32 = 3.;
 pub const SCALES: [f32; 5] = [1., 0.9, 0.8, 0.7, 0.6];
 pub const WINDOW_BLOCKS: usize = 5;
@@ -166,7 +172,7 @@ fn page_cost(page: &Draft, blocks: &[Measured], end: bool) -> Penalties {
         })
         .sum();
     let mut cost = soft_cost(
-        f64::from((CAPACITY - page.used).max(0.) / CAPACITY),
+        f64::from((page_capacity() - page.used).max(0.) / page_capacity()),
         end || page.cover,
         widow,
         orphan,
@@ -291,7 +297,7 @@ fn place(state: &mut State, blocks: &[Measured], index: usize, end: usize, scale
         Measured::Table { lines } => {
             for (line, measured) in lines.iter().enumerate() {
                 if state.page.used + measured.height
-                    > CAPACITY
+                    > page_capacity()
                         + if measured.height <= 36. {
                             TEXT_EDGE_TOLERANCE
                         } else {
@@ -303,33 +309,33 @@ fn place(state: &mut State, blocks: &[Measured], index: usize, end: usize, scale
                 state.page.entries.push(Placement {
                     block: index,
                     line: Some(line),
-                    y: TOP + state.page.used,
+                    y: page_top() + state.page.used,
                     scale: 1.,
                     anchor_delta: 0,
                 });
                 state.page.used += measured.height;
             }
-            state.page.used = (state.page.used + 6.).min(CAPACITY);
+            state.page.used = (state.page.used + 6.).min(page_capacity());
         }
 
         Measured::Space => {
             if !state.page.entries.is_empty() {
-                state.page.used = (state.page.used + 28.).min(CAPACITY);
+                state.page.used = (state.page.used + 28.).min(page_capacity());
             }
         }
         Measured::Image { height, cover, .. } => {
             let h = height * scale;
-            if *cover || state.page.used + h > CAPACITY {
+            if *cover || state.page.used + h > page_capacity() {
                 state.next();
             }
             state.page.entries.push(Placement {
                 block: index,
                 line: None,
-                y: TOP + state.page.used,
+                y: page_top() + state.page.used,
                 scale,
                 anchor_delta: delta,
             });
-            state.page.used = (state.page.used + h + 14.).min(CAPACITY);
+            state.page.used = (state.page.used + h + 14.).min(page_capacity());
             state.page.cover = *cover;
             if *cover {
                 state.next();
@@ -345,7 +351,7 @@ fn place(state: &mut State, blocks: &[Measured], index: usize, end: usize, scale
                 let required = lines.iter().map(|l| l.height).sum::<f32>()
                     + gap
                     + following_height(blocks, index, end);
-                if state.page.used + required.min(CAPACITY) > CAPACITY {
+                if state.page.used + required.min(page_capacity()) > page_capacity() {
                     state.next();
                 }
             }
@@ -360,7 +366,7 @@ fn place(state: &mut State, blocks: &[Measured], index: usize, end: usize, scale
                     } else {
                         0.
                     };
-                    if used + measured.height > CAPACITY + tolerance {
+                    if used + measured.height > page_capacity() + tolerance {
                         break;
                     }
                     used += measured.height;
@@ -388,7 +394,7 @@ fn place(state: &mut State, blocks: &[Measured], index: usize, end: usize, scale
                     state.page.entries.push(Placement {
                         block: index,
                         line: Some(n),
-                        y: TOP + state.page.used,
+                        y: page_top() + state.page.used,
                         scale: 1.,
                         anchor_delta: 0,
                     });
@@ -399,7 +405,7 @@ fn place(state: &mut State, blocks: &[Measured], index: usize, end: usize, scale
                     state.next();
                 }
             }
-            state.page.used = (state.page.used + gap).min(CAPACITY);
+            state.page.used = (state.page.used + gap).min(page_capacity());
         }
     }
 }
@@ -556,7 +562,7 @@ pub(crate) fn paginate(
                 trace.pages.push(PageTrace {
                     page: pages.len() + 1,
                     used_height: draft.used,
-                    unused_ratio: (CAPACITY - draft.used).max(0.) / CAPACITY,
+                    unused_ratio: (page_capacity() - draft.used).max(0.) / page_capacity(),
                     chapter_end: index == last,
                     placements: draft.entries,
                     penalties,
@@ -610,15 +616,15 @@ fn render_draft(draft: &Draft, blocks: &[Measured]) -> PageLayout {
                 let w = width * p.scale;
                 items.push(Item::Image {
                     asset: asset.clone(),
-                    bounds: [(WIDTH as f32 - w) / 2., p.y, w, height * p.scale],
+                    bounds: [(page_width() as f32 - w) / 2., p.y, w, height * p.scale],
                 });
             }
             Measured::Space => {}
         }
     }
     PageLayout {
-        width: WIDTH,
-        height: HEIGHT,
+        width: page_width(),
+        height: page_height(),
         items,
     }
 }

@@ -450,8 +450,8 @@ fn emit_candidate(common: &Path, base: &Manifest, out: &Path, c: &Candidate) -> 
             &serde_json::to_vec(&d.page)?,
         )?);
         m.pages.push(PageInfo {
-            width: WIDTH,
-            height: HEIGHT,
+            width: page_width(),
+            height: page_height(),
             dpi: None,
         });
     }
@@ -464,15 +464,15 @@ fn emit_candidate(common: &Path, base: &Manifest, out: &Path, c: &Candidate) -> 
         let r = doc.render_page(
             i,
             RenderRequest {
-                width: WIDTH,
-                height: HEIGHT,
+                width: page_width(),
+                height: page_height(),
             },
         )?;
         image::save_buffer(
             out.join(format!("page-{}.png", i + 1)),
             &r.rgba,
-            WIDTH,
-            HEIGHT,
+            page_width(),
+            page_height(),
             image::ColorType::Rgba8,
         )?;
     }

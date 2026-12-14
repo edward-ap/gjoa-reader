@@ -19,7 +19,7 @@ export class ReaderViewHost extends Panel {
     this.synchronizing = false;
     this.expectedScroll = { left: 0, top: 0 };
     this.viewport = new RenderViewport({ name: 'pageViewport', width: '100%', height: '100%',
-      css: 'reader-viewport', ariaLabel: t('reader.page'), fitMode: 'fit' });
+      css: 'reader-viewport', ariaLabel: t('reader.page'), zoom: 1, renderOnResize: false });
     this.continuous = new ContinuousView();
   }
 
@@ -71,6 +71,11 @@ export class ReaderViewHost extends Panel {
     this.viewport.events.on('viewportChange', () => this.syncFromViewport());
     this.viewport.events.on('contentChange', () => this.syncFromViewport());
     this.disposables.addEventListener(this.scroller, 'scroll', () => this.syncFromScroll());
+    this.disposables.addEventListener(this.viewport.element, 'keydown', event => {
+      if (event.key !== 'Home' || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey ||
+          event.target.closest('input,textarea,[contenteditable]')) return;
+      event.preventDefault(); this.fit('fit');
+    }, { capture: true });
     this.disposables.addEventListener(this.surfaceLayer, 'wheel', event => {
       if (event.ctrlKey || event.metaKey || event.defaultPrevented) return;
       const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? this.scroller.clientHeight : 1;
@@ -95,7 +100,9 @@ export class ReaderViewHost extends Panel {
     this.surfaceLayer.style.left = `${this.viewMode === 'continuous' ? 0 : this.scroller.clientLeft}px`;
     this.surfaceLayer.style.width = `${width}px`;
     this.surfaceLayer.style.height = `${height}px`;
-    if (this.viewMode !== 'continuous' && (this.viewport.width !== width || this.viewport.height !== height)) this.viewport.setSize(width, height);
+    if (this.viewMode !== 'continuous' && (this.viewport.width !== width || this.viewport.height !== height)) {
+      this.viewport.setSize(width, height);
+    }
   }
 
   geometry() { return scrollGeometry(this.viewport.contentSize, this.viewport.zoom, this.viewport.viewportSize); }
@@ -104,6 +111,7 @@ export class ReaderViewHost extends Panel {
     if (this.destroyed || this.synchronizing || !this.mounted || this.viewMode === 'continuous') return;
     this.synchronizing = true;
     try {
+      this.measure();
       const geometry = this.geometry();
       this.plane.style.width = `${geometry.planeWidth}px`;
       this.plane.style.height = `${geometry.planeHeight}px`;
@@ -121,7 +129,6 @@ export class ReaderViewHost extends Panel {
         this.element.dataset.viewGeometry = JSON.stringify(this.currentView.geometry);
         this.element.dataset.anchorPage = String(this.currentView.pageIndex + 1);
       }
-      this.measure();
     } finally { this.synchronizing = false; }
   }
 
@@ -159,7 +166,7 @@ export class ReaderViewHost extends Panel {
     this.element.dataset.viewMode = this.viewMode;
     if (this.viewMode === 'continuous') {
       if (!this.continuous.mounted) this.add(this.continuous);
-      const settings = opening ? { zoom: 1, fitMode: 'fit' } :
+      const settings = opening ? { zoom: 1, fitMode: 'manual' } :
         previous?.viewMode === 'continuous' ? {} : { zoom: this.viewport.zoom, fitMode: this.viewport.fitMode };
       this.viewport.setRenderer(null); this.viewport.setContentSize(0, 0); this.viewport.hide();
       this.scroller.style.visibility = 'hidden'; this.continuous.show(); this.measure(); this.continuous.resize();
@@ -199,8 +206,7 @@ export class ReaderViewHost extends Panel {
       this.viewport.setRenderer(renderer);
       this.viewport.setContentSize(prepared.geometry.width, prepared.geometry.height);
     }
-    if (opening) this.viewport.fit('fit');
-    else if (previous?.viewMode === 'continuous' && this.continuous.fitMode !== 'manual') this.viewport.fit(this.continuous.fitMode);
+    if (opening) { this.fit('actual'); this.viewport.panTo(0, 0); }
     // Dense clamps/centers small axes; manual views start at the spread's top-left.
     else this.viewport.panTo(this.viewMode === 'single' ? this.viewport.pan.x : 0, 0);
     this.syncFromViewport();
@@ -263,7 +269,19 @@ export class ReaderViewHost extends Panel {
     });
   }
 
-  fit(mode) { (this.viewMode === 'continuous' ? this.continuous : this.viewport).fit(mode); }
+  fit(mode) {
+    if (this.viewMode === 'continuous') this.continuous.fit(mode);
+    else {
+      // Fit is a one-time choice of percentage, never a resize policy.
+      this.measure();
+      const content = this.viewport.contentSize;
+      if (mode !== 'actual' && (!content.width || !content.height || !this.surfaceLayer.clientWidth || !this.surfaceLayer.clientHeight)) return;
+      const x = this.surfaceLayer.clientWidth / content.width, y = this.surfaceLayer.clientHeight / content.height;
+      this.viewport.setZoom(mode === 'actual' ? 1 : mode === 'fit-width' ? x : mode === 'fit-height' ? y : Math.min(x, y));
+      this.viewport.center();
+      if (mode === 'fit-width') this.viewport.panTo(0, 0);
+    }
+  }
   setZoom(zoom) { (this.viewMode === 'continuous' ? this.continuous : this.viewport).setZoom(zoom); }
   zoomBy(factor) { this.setZoom(this.zoom * factor); }
   get zoom() { return this.viewMode === 'continuous' ? this.continuous.zoom : this.viewport.zoom; }

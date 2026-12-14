@@ -1075,7 +1075,9 @@ pub fn assess(a: &mut PdfReconstructionAssessment) {
     }
 }
 
+#[cfg(feature = "pdfium-experiments")]
 pub(super) struct ReaderHandler;
+#[cfg(feature = "pdfium-experiments")]
 impl crate::reader::format::DocumentFormatHandler for ReaderHandler {
     fn format_id(&self) -> crate::reader::format::FormatId {
         crate::reader::pdf::PDF
@@ -1093,6 +1095,7 @@ impl crate::reader::format::DocumentFormatHandler for ReaderHandler {
         crate::reader::format::PublicationKind::GeneratedLayout
     }
 }
+#[cfg(feature = "pdfium-experiments")]
 pub fn prepare(
     source: &str,
     path: &std::path::Path,

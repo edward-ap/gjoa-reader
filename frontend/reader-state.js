@@ -15,7 +15,7 @@ export class ReaderState {
   requestedPage = 0;
   viewMode = 'single';
   requestedViewMode = 'single';
-  zoomMode = 'fit';
+  zoomMode = 'manual';
   zoom = 1;
 
   open(book, viewMode = 'single') {
@@ -26,7 +26,8 @@ export class ReaderState {
     this.requestedPage = this.pageIndex;
     this.viewMode = viewMode;
     this.requestedViewMode = viewMode;
-    this.zoomMode = 'fit';
+    this.zoomMode = 'manual';
+    this.zoom = 1;
   }
 
   navigate(index) {

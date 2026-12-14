@@ -2,7 +2,7 @@ import { chromium } from '@playwright/test';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { resolve, sep } from 'node:path';
-export async function fixture(run, viewport = { width: 1100, height: 850 }, { emptyLibrary = false } = {}) {
+export async function fixture(run, viewport = { width: 1100, height: 850 }, { emptyLibrary = false, firstRun = false } = {}) {
   const root = resolve('dist');
   const server = createServer(async (request, response) => {
     const path = resolve(root, `.${decodeURIComponent(new URL(request.url, 'http://localhost').pathname)}`);
@@ -14,12 +14,12 @@ export async function fixture(run, viewport = { width: 1100, height: 850 }, { em
   const browser = await chromium.launch({ channel: 'msedge', headless: true });
   try {
     const page = await browser.newPage({ viewport });
-    await page.addInitScript(({ emptyLibrary }) => {
+    await page.addInitScript(({ emptyLibrary, firstRun }) => {
       window.calls = []; window.snapshot = { items: emptyLibrary ? [] : Array.from({ length: 7 }, (_, i) => ({ id: i + 1, title: `Book ${i + 1}`, author: 'Author', originalName: 'test.djvu', format: 'djvu', byteLength: 123456, inbox: true, pageCount: 10, pageIndex: null, addedAt: i })), folders: [], recent: [] };
       let documentId = 0, openedId = 0, folderId = 0;
       window.__TAURI__ = { core: { invoke: async (command, args = {}) => {
         calls.push({ command, args });
-        if (command === 'read_settings') return JSON.parse(localStorage.getItem('test-settings') ?? 'null');
+        if (command === 'read_settings') return JSON.parse(localStorage.getItem('test-settings') ?? 'null') ?? (emptyLibrary && !firstRun ? {publishingProfile:{formFactor:'computer',width:800,height:1120,fontSize:19}} : null);
         if (command === 'save_settings') { localStorage.setItem('test-settings', JSON.stringify(args.settings)); return; }
         if (command === 'read_ui_settings') return JSON.parse(localStorage.getItem('test-ui-settings') ?? 'null');
         if (command === 'save_ui_settings') {
@@ -82,7 +82,7 @@ export async function fixture(run, viewport = { width: 1100, height: 850 }, { em
         if (command === 'begin_import') return 1;
         if (command === 'finish_import') return { item: snapshot.items[0], duplicate: true };
       } } };
-    }, { emptyLibrary });
+    }, { emptyLibrary, firstRun });
     await page.goto(`http://127.0.0.1:${server.address().port}/index.html`);
     await run(page);
   } finally { await browser.close(); await new Promise(resolve => server.close(resolve)); }

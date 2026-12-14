@@ -62,6 +62,7 @@ fn prose_pdf_stream(path: &Path, stream: &str) {
     fs::write(path, bytes).unwrap();
 }
 #[test]
+#[cfg(feature = "pdfium-experiments")]
 fn text_free_pdf_layers_are_one_faithful_composite() {
     use crate::reader::document::{Document, RenderRequest};
     let temp = tempfile::tempdir().unwrap();
@@ -95,6 +96,7 @@ fn text_free_pdf_layers_are_one_faithful_composite() {
 }
 
 #[test]
+#[cfg(feature = "pdfium-experiments")]
 fn pdf_fast_and_deep_have_distinct_persistent_identities() {
     use crate::publication::{
         pdf_experiment::{self, PdfManuscriptStrategy},

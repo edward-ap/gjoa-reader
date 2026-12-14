@@ -1,7 +1,9 @@
 //! Footnote-aware candidates in the canonical optimizer. Uses the same measured
 //! lines, placements, soft costs and page renderer as ordinary page allocation.
 use super::*;
+#[cfg(test)]
 use crate::publication::typography::FOOTNOTE_STYLE as STYLE;
+use crate::publication::typography::footnote_style as note_style;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 pub(crate) struct MeasuredNote {
     pub lines: Vec<Line>,
@@ -54,12 +56,20 @@ pub(crate) fn allocate_with_policy(
     limit: f32,
     editorial: bool,
 ) -> Allocation {
-    let separator_gap = if editorial { 20. } else { STYLE.separator_gap };
+    let separator_gap = if editorial {
+        20.
+    } else {
+        note_style().separator_gap
+    };
     let mut height = separator_gap;
     let mut slices = vec![];
     while let Some(p) = pending.front().cloned() {
         let note = &notes[p.note];
-        let marker = if p.offset > 0 { STYLE.line_height } else { 0. };
+        let marker = if p.offset > 0 {
+            note_style().line_height
+        } else {
+            0.
+        };
         let mut end = p.offset;
         let mut used = marker;
         while end < note.lines.len() && height + used + note.lines[end].height <= limit + 0.001 {
@@ -68,12 +78,12 @@ pub(crate) fn allocate_with_policy(
         }
         if end < note.lines.len()
             && note.lines.len() - end == 1
-            && end - p.offset > STYLE.minimum_lines
+            && end - p.offset > note_style().minimum_lines
         {
             end -= 1;
             used -= note.lines[end].height;
         }
-        let minimum = STYLE.minimum_lines.min(note.lines.len() - p.offset);
+        let minimum = note_style().minimum_lines.min(note.lines.len() - p.offset);
         if end - p.offset < minimum {
             break;
         }
@@ -138,12 +148,17 @@ pub(crate) fn compose(
     continuation: bool,
 ) -> f32 {
     let separator = if continuation {
-        TOP
+        page_top()
     } else {
-        BOTTOM - allocation.height
+        page_bottom() - allocation.height
     };
     page.items.push(Item::Rule {
-        bounds: [72., separator, STYLE.separator_width, 0.75],
+        bounds: [
+            crate::publication::profile::page_left(),
+            separator,
+            note_style().separator_width,
+            0.75,
+        ],
     });
     let mut y = separator + allocation.separator_gap;
     for s in &allocation.slices {
@@ -155,7 +170,7 @@ pub(crate) fn compose(
             page.items.push(item);
         }
         if s.start > 0 {
-            y += STYLE.line_height;
+            y += note_style().line_height;
         }
         for line in &n.lines[s.start..s.end] {
             for item in &line.items {
@@ -290,7 +305,7 @@ pub(crate) fn paginate_with_policy(
             if p.line.is_none() && !u.cover {
                 p.scale = SCALES
                     .into_iter()
-                    .find(|s| draft.used + h * s <= CAPACITY)
+                    .find(|s| draft.used + h * s <= page_capacity())
                     .unwrap_or(1.);
                 h *= p.scale;
             }
@@ -299,10 +314,10 @@ pub(crate) fn paginate_with_policy(
             } else {
                 0.001
             };
-            if draft.used + h > CAPACITY + tolerance {
+            if draft.used + h > page_capacity() + tolerance {
                 break;
             }
-            p.y = TOP + draft.used;
+            p.y = page_top() + draft.used;
             draft.entries.push(p);
             draft.used += h;
             draft.cover = u.cover;
@@ -317,7 +332,8 @@ pub(crate) fn paginate_with_policy(
                 }
                 break;
             }
-            let limit = (CAPACITY * STYLE.max_fraction).min(CAPACITY - draft.used);
+            let limit =
+                (page_capacity() * note_style().max_fraction).min(page_capacity() - draft.used);
             let pending = refs
                 .iter()
                 .map(|&note| Pending { note, offset: 0 })
@@ -336,14 +352,16 @@ pub(crate) fn paginate_with_policy(
                     } else {
                         3. + 8.
                             * f64::from(
-                                (1. - allocation.height / (CAPACITY * STYLE.max_fraction)).max(0.),
+                                (1. - allocation.height
+                                    / (page_capacity() * note_style().max_fraction))
+                                    .max(0.),
                             )
                     };
                 if best.as_ref().is_none_or(|b| score <= b.0) {
                     best = Some((score, index + 1, draft.clone(), refs.clone(), allocation));
                 }
             }
-            draft.used = (draft.used + u.gap).min(CAPACITY);
+            draft.used = (draft.used + u.gap).min(page_capacity());
             if u.cover {
                 break;
             }
@@ -377,13 +395,13 @@ pub(crate) fn paginate_with_policy(
             if continuation_count > MAX_CONTINUATIONS {
                 return Err("Footnote exceeds 1000 continuation pages".into());
             }
-            let allocation = allocate_with_policy(pending, notes, CAPACITY, editorial);
+            let allocation = allocate_with_policy(pending, notes, page_capacity(), editorial);
             if allocation.slices.is_empty() || allocation.slices.iter().any(|s| s.end <= s.start) {
                 return Err("Footnote continuation cannot advance within page geometry".into());
             }
             let mut page = PageLayout {
-                width: WIDTH,
-                height: HEIGHT,
+                width: page_width(),
+                height: page_height(),
                 items: vec![],
             };
             let separator = compose(&mut page, &allocation, notes, true);

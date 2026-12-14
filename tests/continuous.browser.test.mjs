@@ -7,6 +7,10 @@ test('continuous shell: smooth wheel, bounded reuse, reverse, jump, zoom and mod
   await fixture(async page => {
     const errors = []; page.on('pageerror', e => errors.push(e.message));
     await page.locator('[data-dui-control-id=libraryTree] [data-library-id="book:1"]').dblclick();
+    // Exercise whole-page scrolling thresholds independently of the reader's
+    // 100% default (whose pages can be taller than a screen).
+    await page.getByRole('button',{name:'Zoom options',exact:true}).click();
+    await page.getByRole('menuitem',{name:'Fit',exact:true}).click();
     await page.getByRole('button', { name: 'Continuous Pages', exact: true }).click();
     const input = page.getByRole('textbox', { name: 'Page number', exact: true });
     const ready = () => page.waitForFunction(() => {

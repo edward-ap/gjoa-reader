@@ -24,6 +24,7 @@ export class RenderViewport extends BaseControl {
     this._maxZoom = positive(options.maxZoom ?? 16, "maxZoom");
     if (this._maxZoom < this._minZoom) throw new RangeError("maxZoom must be at least minZoom.");
     this._renderDelay = nonNegative(options.renderDelay ?? 80, "renderDelay");
+    this._renderOnResize = options.renderOnResize !== false;
     this._maxRasterPixels = positive(options.maxRasterPixels ?? 16777216, "maxRasterPixels");
     this._maxRasterDimension = positive(options.maxRasterDimension ?? 8192, "maxRasterDimension");
     if (this._maxRasterPixels < 1 || this._maxRasterDimension < 1) throw new RangeError("Raster limits must be at least 1.");
@@ -228,9 +229,14 @@ export class RenderViewport extends BaseControl {
     const height = Math.max(1, Math.round(next.height * dpr));
     if (this._canvas.width !== width) this._canvas.width = width;
     if (this._canvas.height !== height) this._canvas.height = height;
+    // Changing either canvas dimension clears its bitmap immediately. Restore
+    // accepted pixels in this same turn, before the browser can paint a blank.
+    this._draw();
     const mutation = normalizeMutationOptions(options);
-    this._invalidateRender(options.reason ?? "resize", mutation, this._raster ? this._renderDelay : 0);
-    this._scheduleDraw();
+    if (this._renderOnResize || old.zoom !== this.zoom || old.devicePixelRatio !== dpr ||
+        (!this._raster && !this._pendingRequest)) {
+      this._invalidateRender(options.reason ?? "resize", mutation, this._raster ? this._renderDelay : 0);
+    }
     this._notifyView(old, mutation, options.reason ?? "resize");
   }
 

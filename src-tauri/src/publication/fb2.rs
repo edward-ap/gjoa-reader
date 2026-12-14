@@ -99,6 +99,7 @@ struct ModelBuilder {
     note_nodes: std::collections::HashSet<roxmltree::NodeId>,
     note_ranges: Vec<(String, std::ops::Range<usize>)>,
     excluded: Vec<std::ops::Range<usize>>,
+    prose_repairs: super::prose_repair::Candidates,
 }
 impl ModelBuilder {
     fn chapter(&self, section: roxmltree::Node<'_, '_>) -> bool {
@@ -337,8 +338,19 @@ impl ModelBuilder {
                 } else {
                     kind
                 };
+                let mut previous_prose = false;
                 for child in node.children().filter(|n| n.is_element()) {
+                    let first = self.publication.blocks.len();
                     self.walk(child, next, id.clone())?;
+                    self.prose_repairs.observe(
+                        &self.publication,
+                        first,
+                        &mut previous_prose,
+                        matches!(name(node), "body" | "section")
+                            && next == ParagraphKind::Body
+                            && name(child) == "p"
+                            && !self.note_nodes.contains(&child.id()),
+                    );
                 }
                 if name(node) == "stanza" {
                     self.publication.blocks.push(Block::EmptyLine);
@@ -428,6 +440,7 @@ pub fn parse(path: &Path, root: &Path, manifest: &mut Manifest) -> Result<Public
         note_nodes: Default::default(),
         note_ranges: vec![],
         excluded: vec![],
+        prose_repairs: Default::default(),
         // Book/part containers have sections and front matter, not running text.
         containers: book
             .descendants()
@@ -605,6 +618,9 @@ pub fn parse(path: &Path, root: &Path, manifest: &mut Manifest) -> Result<Public
     super::note_diagnostics::parsed(parse_ms, resolution_started.elapsed().as_secs_f64() * 1000.);
     manifest.metadata = Some(metadata);
     manifest.import_warnings = builder.warnings;
+    builder
+        .prose_repairs
+        .finish(&mut builder.publication, root, manifest)?;
     Ok(builder.publication)
 }
 fn is_notes_body(node: roxmltree::Node<'_, '_>) -> bool {

@@ -1,0 +1,22 @@
+[package]
+name = "gjoa-pdf-lab"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+# Independent experiment: neither the application's dependencies nor its PDF
+# registry change. Build each backend separately to inspect real PE imports.
+[features]
+default = ["hayro"]
+hayro = ["dep:hayro"]
+pdfium = ["dep:pdfium-render"]
+
+[dependencies]
+hayro = { version = "=0.9.0", optional = true }
+pdfium-render = { version = "=0.9.4", default-features = false, features = ["pdfium_7881"], optional = true }
+image = { version = "=0.25.10", default-features = false, features = ["png"] }
+serde_json = "1"
+
+[profile.release]
+strip = "symbols"

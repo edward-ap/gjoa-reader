@@ -26,7 +26,7 @@ impl Engine<'_, '_> {
         if self.image_groups {
             for count in [2, 3] {
                 if self
-                    .image_group(block, count, TOP, &[], &Boundary::default())
+                    .image_group(block, count, page_top(), &[], &Boundary::default())
                     .is_ok()
                 {
                     result.push(Policy {
@@ -62,19 +62,19 @@ impl Engine<'_, '_> {
             .iter()
             .map(|r| r[1] + r[3] + gutter)
             .fold(y, f32::max);
-        let height = ((RIGHT - LEFT - gutter * (count - 1) as f32) / ratio)
-            .min(BOTTOM - top)
+        let height = ((page_right() - page_left() - gutter * (count - 1) as f32) / ratio)
+            .min(page_bottom() - top)
             .min(
                 images
                     .iter()
                     .map(|i| i.layout.preferred[1])
                     .fold(f32::INFINITY, f32::min),
             );
-        if !height.is_finite() || height <= 0. || top < TOP {
+        if !height.is_finite() || height <= 0. || top < page_top() {
             return Err("illustration group outside content bounds".into());
         }
         let width = height * ratio + gutter * (count - 1) as f32;
-        let mut x = (LEFT + RIGHT - width) / 2.;
+        let mut x = (page_left() + page_right() - width) / 2.;
         let mut result = vec![];
         for (index, image) in images.into_iter().enumerate() {
             let w = height * image.intrinsic[0] / image.intrinsic[1];
@@ -92,7 +92,7 @@ impl Engine<'_, '_> {
                     bounds,
                     scale: w / image.layout.preferred[0],
                     side: "group".into(),
-                    anchor_distance: ((top - y) / CAPACITY).abs(),
+                    anchor_distance: ((top - y) / page_capacity()).abs(),
                     policy: count + 12,
                     intentional_side_space: true,
                 },

@@ -4,6 +4,29 @@ This directory preserves third-party license/NOTICE/copyright texts from the ver
 
 ## Scope
 
+The counts and `rust/manifest.json` below are the frozen 2026-11-01 baseline audit,
+not a current dependency count. The cosmic-text fallback update adds 22 locked
+crates; [cosmic-text-additions.json](cosmic-text-additions.json) records their exact
+versions, declared licenses, archive checksums and preserved notice hashes under
+`rust/`. Each crate archive was checked against Cargo.lock. HarfRust 0.5.2 omits
+its workspace-root MIT license from the published archive; its license text was
+retrieved from the exact upstream commit in the archive's `.cargo_vcs_info.json`,
+with that URL and SHA-256 recorded in the addendum. Existing notices still apply.
+The addendum includes non-Windows and build dependencies and does not select a
+license branch or assert which code is present in an executable.
+
+The Hayro production PDF backend adds 25 further locked crates, recorded in
+[hayro-additions.json](hayro-additions.json). Verbatim notices include the embedded
+standard-font substitutes, predefined CMaps and color-profile assets supplied in
+those checksum-verified archives. PDFium notices remain for the historical
+opt-in `pdfium-experiments` feature; normal desktop builds no longer compile or
+load PDFium.
+
+Hayro 0.9.0 now uses a local source patch for an opt-in page-image replacement
+hook. Its original archive/license records remain in hayro-additions.json;
+vendor/hayro/provenance.json and PATCHES.md record the base and local modification.
+The notice packager includes both original licenses and the patch provenance.
+
 The audited exact Windows x64 custom-protocol metadata graph contains334 packages including the application:333 third-party packages are represented in rust/manifest.json. Of those,312 are reachable by normal edges,333 by normal/build edges and333 by the test graph. These are metadata graph counts, including host/proc-macro and feature-unified dependencies; they do not prove that every package is physically present in the release executable. The complete cross-platform Cargo.lock contains516 packages; this notice preparation is the Windows graph only.
 
 - rust/manifest.json records exact versions, upstream declarations/repositories/source archive URLs/checksums, scope flags and SHA-256 of each included file. No local registry/user-home path is included.

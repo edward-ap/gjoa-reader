@@ -14,8 +14,8 @@ impl PageNumbers {
         // (e.g. table borders) are not footnote separators.
         let Some(separator) = page.items.iter().rposition(|item| {
             matches!(item,
-            Item::Rule { bounds } if bounds[0] == LEFT
-                && bounds[2] == FOOTNOTE_STYLE.separator_width && bounds[3] == 0.75)
+            Item::Rule { bounds } if bounds[0] == page_left()
+                && bounds[2] == footnote_style().separator_width && bounds[3] == 0.75)
         }) else {
             return Ok(());
         };

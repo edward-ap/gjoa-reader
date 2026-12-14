@@ -63,7 +63,7 @@ test('Sprint 10 shell: workspace edges, pan, semantic zoom, docking, portrait an
     for (let i = 0; i < 4; i++) await toggle.click();
     await page.setViewportSize({ width: 900, height: 1400 }); await ready(page);
     await page.getByRole('button', { name: 'Zoom options', exact: true }).click(); await page.getByRole('menuitem', { name: 'Fit', exact: true }).click(); await ready(page);
-    await expect(page.locator('.reader-view-host')).toHaveAttribute('data-zoom-mode', 'fit');
+    await expect(page.locator('.reader-view-host')).toHaveAttribute('data-zoom-mode', 'manual');
     await page.screenshot({ path: testArtifact('sprint10/portrait-browser.png') });
     await page.setViewportSize({ width: 720, height: 480 }); await ready(page);
     await expect(page.getByRole('button', { name: 'Facing Pages', exact: true })).toBeInViewport();

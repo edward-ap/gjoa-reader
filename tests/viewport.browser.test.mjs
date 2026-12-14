@@ -122,6 +122,32 @@ test('viewport browser contract on the pinned published foundation', async t => 
         assert.deepEqual(await page.evaluate(()=>viewport.viewportToContent(400,250)),before);assert.deepEqual(errors,[]);
       }finally{await context.close();}
     });
+    await t.test('viewport-independent rendering retains pixels and pending work; zoom and DPR still render',async()=>{
+      const {context,page,errors}=await open({zoom:1,renderOnResize:false},2);
+      try {
+        await page.evaluate(async()=>{requests[0].resolve(raster('red'));await paint();});
+        await page.evaluate(()=>{document.querySelector('#host').style.width='702px';});
+        await page.waitForFunction(()=>viewport.viewportSize.width===700);
+        await page.waitForTimeout(120);
+        assert.equal(await page.evaluate(()=>requests.length),1);
+        assert.deepEqual(await page.evaluate(()=>pixel()),[255,0,0,255]);
+        await page.evaluate(()=>viewport.setZoom(.75));await page.waitForFunction(()=>requests.length===2);
+        await page.evaluate(()=>{document.querySelector('#host').style.width='722px';});
+        await page.waitForFunction(()=>viewport.viewportSize.width===720);
+        await page.waitForTimeout(120);
+        assert.equal(await page.evaluate(()=>requests[1].request.signal.aborted),false);
+        assert.equal(await page.evaluate(()=>requests.length),2);
+        await page.evaluate(async()=>{requests[1].resolve(raster('blue'));await paint();});
+        const session=await context.newCDPSession(page);
+        await session.send('Emulation.setDeviceMetricsOverride',{width:1000,height:800,deviceScaleFactor:1.5,mobile:false});
+        // CDP emulation changes DPR without a native window resize delivery.
+        await page.evaluate(()=>window.dispatchEvent(new Event('resize')));
+        await page.waitForFunction(()=>viewport.devicePixelRatio===1.5&&requests.length===3);
+        assert.deepEqual(await page.evaluate(()=>[requests[2].request.targetWidth,requests[2].request.targetHeight]),[1350,900]);
+        await page.evaluate(async()=>{requests[2].resolve(raster('lime'));await paint();});
+        assert.deepEqual(await page.evaluate(()=>pixel()),[0,255,0,255]);assert.deepEqual(errors,[]);
+      }finally{await context.close();}
+    });
     await t.test('automated pointer pan and wheel anchor; disabled input stays inert',async()=>{
       const {context,page,errors}=await open({zoom:1,renderDelay:80});
       try {

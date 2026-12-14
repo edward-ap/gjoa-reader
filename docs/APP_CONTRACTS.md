@@ -13,19 +13,84 @@ The app owns annotation page transforms, document identity, save queues and the 
 Only the local Painter engine knows drawing gestures and the DenseUI.Painter v1 model.
 Neither annotation marks nor appearance settings alter immutable edition layouts.
 
+The reading workspace spans the window width above the bottom bar, without side
+rails or a reserved scrollbar strip. New/remembered documents open at 100%:
+one logical page unit is one CSS pixel, independently of window size and DPR.
+Page geometry remains immutable. ReaderViewHost keeps a fixed numeric zoom;
+Fit/Fit Width/Actual (including Home) select that zoom once, then use the generic
+viewport's manual mode so resizing cannot refit the page. The generic extension
+still supports persistent fit modes for other hosts.
+
+An axis that fits is centered; an overflowing axis scrolls/pans. Resizing keeps
+the scale and the logical point at the viewport center, constrained to page
+bounds. Thus a window matching the scaled paper can have zero workspace margins;
+a larger window reveals symmetric margins. DOM scrolling remains native with
+scrollbar chrome hidden in every mode. Wheel, keyboard and dragging still work.
+New Single/Facing pages start at the top when taller than the workspace.
+Their raster providers depend on page geometry, scale, DPR and appearance, not
+viewport dimensions. The host opts out of rerendering on viewport-only resize;
+accepted pixels/readiness and annotations stay present while centering changes.
+The display canvas restores accepted pixels synchronously after resizing.
+
+Continuous uses the same fixed percentage, no mandatory outer page padding,
+centered short axes, the inter-page gap and a bounded three-page window. Resizing
+preserves the current page and its logical vertical offset while tall; a page
+that fits vertically centers inside its viewport slot. Fit commands are one-time
+calculations here too; transitions between views retain the numeric scale.
+
 ## Public UI contracts
+
+The bottom bar switches below 640 logical pixels, independently of the publishing
+profile. Compact controls keep editable page number/count, a zoom menu, and
+Single/Continuous modes between fixed Settings/render-status controls. Library is
+reached by its side tab; import lives in Library at every width. Page-edge areas
+and reading keyboard commands handle navigation. Facing mode resolves to Single
+on narrowing without moving the logical page; drawing exits edit mode, while saved
+annotations remain visible. Wide windows expose the complete controls again.
+The strip retains horizontal overflow as a fallback, including wheel/trackpad and
+keyboard focus behavior. Ctrl/Meta wheel gestures are not intercepted. Windows can
+shrink to 360 logical pixels; resizing never changes edition/page geometry.
 
 All Tæt imports resolve to one pinned framework instance. The local extensions are separate:
 viewport does not import Painter. ThemeDesigner/ThemeApplicator remain the published editor and
 color service; the app confirms nested drafts and adapts persisted flat families to {tokens}.
 
+The screen owns a document-level bubbling contextmenu listener that cancels the
+WebView's default browser menu. Application controls handle the event first;
+propagation and keyboard editing shortcuts remain untouched. Library/resource
+menus and annotation color pickers keep their own behavior, while unhandled
+right-clicks (including text fields and page images) show no browser popup.
+
 Resource menus are application-owned ContextMenu controls. CommandRegistry.state/execute use
 an explicit item ID; no TreeExplorer.menu or private command context is read. A small DOM
 adapter on the parent Panel intercepts contextmenu, menu-button clicks and Shift+F10 before
 TreeExplorer. It recognizes application data-library-id markup and ARIA row/button semantics,
-never private Dense CSS classes or fields. The built-in action column stays because normal
-TreeExplorer drag/drop and shortcuts still own their internal row mapping. Preserve ARIA
+never private Dense CSS classes or fields. The built-in action column remains in wide
+windows. The drawer has one padded Library title, then Import book, Recent Books
+and the tree. There is no separate command toolbar, selection caption or duplicate
+tree heading (TreeExplorer's public showHeader:false). Row menus and shortcuts
+use the existing confirmation/clipboard/provider flows for mutations.
+Tree/list row-height CSS variables mirror the public rowHeight/itemHeight options.
+TreeExplorer drag/drop and shortcuts retain their internal row mapping. Preserve ARIA
 semantics or revise this adapter when replacing the tree control.
+
+Below 640 pixels the tree and Recent are hidden. CompactLibrary
+composes owned public Panel/Button/TextInput controls into a flat list of all books,
+including nested folders, without changing native storage or book locations. Only
+the actually open book has aria-pressed/highlighting; activation toggles open/close.
+Opening closes the drawer, closing a book keeps the drawer available. Import remains
+at the top. Compact rows are created only while compact mode is active, and disposed
+when returning to the tree. Progress updates do not replace rows or interrupt editing.
+
+The application owns data-compact-book markup and pointer gestures: a 550 ms hold
+starts inline rename, movement cancels the hold, vertical panning stays native,
+and a left swipe of at least 48 pixels reveals a red delete action. Swiping never
+deletes. The action uses the existing confirmation and beforeDelete/close flow.
+F2, Delete and Escape provide keyboard alternatives; the title remains a normal
+button. Inline rename has Save/Cancel and Enter/Escape, validates nonempty names,
+keeps failed drafts visible, and guards async completions after disposal. Gesture
+timers/capture/editors are canceled on view changes and disposal. No framework
+internals or mobile filesystem assumptions are involved.
 
 ## FileUpload stage presentation: explicit application DOM exception
 
@@ -67,6 +132,21 @@ folder. This helper rejects traversal and checkout-local output. Synthetic brows
 fixtures exercise the real controls/extensions with a mocked native bridge; they do
 not certify native publication, physical input, IME or other operating systems.
 
+
+## First-launch publishing choices
+
+An empty Library without saved publishing choices, completed tutorial, or remembered
+book opens the publishing modal before import guidance. The native window is shown
+before awaiting the modal result. Continue must save preferences successfully before
+the modal closes or guidance becomes active; Escape/outside clicks do not bypass it.
+Appearance Settings (including Restore Defaults) retain publishing choices. A saved
+choice suppresses the modal even if the Library is still empty at the next launch.
+Existing populated profiles keep their editions and original tutorial behavior.
+
+The page-proportion diagram is illustrative; native Rust composes the real books.
+Frontend hosts, Painter and viewport receive the same format-neutral page metadata
+and RGBA contract as before. Preset names describe publishing formats, not supported
+device ports or a promise that the desktop UI runs on a phone.
 
 ## Interface language
 

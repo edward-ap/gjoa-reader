@@ -10,8 +10,25 @@ The start screen has no book open. The reading screenshots below show *A Reading
 
 ## Reading
 
-- Import one or several books with the **+** button, **Browse files**, or drag-and-drop inside **Import Books**. Each file has its own progress and Reading/Processing/Saving status. Close the dialog after the queue settles, then double-click a Library item to read it.
-- Choose **Single Page**, **Facing Pages**, or **Continuous Pages** in the bottom bar. Use the arrows, page-number field, zoom controls and fit options to navigate.
+On the first launch with an empty Library, choose **Computer** (800 × 1120),
+**Tablet** (640 × 896), **Phone** (360 × 720), or a **Custom size**, and set
+Literata text size (14–30; the current default is 19). The diagram shows page
+proportions. Custom dimensions start from the current workspace and can be edited.
+The choice is saved before the import/navigation tutorial and applies to future
+text-book imports. Phone editions center illustrations without wrapping text
+beside them. PDF, DjVu and comics retain their original geometry. Existing saved
+editions keep their pages and annotations; resizing or restarting never retypesets them.
+
+New FB2/EPUB editions conservatively rejoin likely accidental paragraph splits:
+adjacent ordinary prose, an unfinished preceding paragraph, and a lowercase
+continuation. Structural boundaries, dialogue, verse, lists and note containers
+are protected. Repairs run silently; the edition keeps an offset audit.
+Existing editions retain their original pages.
+
+- Open **Library → Import book**, then use **Browse files** or drag-and-drop inside **Import Books**. Each file has its own progress and Reading/Processing/Saving status. Close the dialog after the queue settles, then open a Library item.
+- Choose **Single Page**, **Facing Pages**, or **Continuous Pages** in the bottom bar. Books open at **100%**. Resizing the window keeps the chosen percentage: smaller pages center, larger pages scroll with the wheel, keyboard or dragging. There are no mandatory outer margins or scrollbar strips, so the window can fit the scaled paper exactly. **Fit** and **Fit Width** select a percentage once; later resizing leaves it unchanged. Use the arrows, page-number field, zoom controls and fit options to navigate.
+- Windows can be narrowed to 360 logical pixels. Below 640 pixels, the bottom bar keeps an editable page counter, zoom menu, Single/Continuous modes, Settings and render status. Use the side tab for Library and the large page-edge areas to turn pages. Spread and drawing controls return in wide windows; saved annotations remain visible in compact mode. Arrow Left/Right and Page Up/Down also turn pages when reading focus is outside editors (Continuous keeps native vertical scrolling). Publishing formats remain independent of window size.
+- Wide Library windows show Import book, Recent Books and the folder tree, with commands in row menus and keyboard shortcuts. Below 640 pixels, Library becomes one flat book list without roots, folders or Recent duplicates; books inside folders remain visible. Tap a title to open it, or tap the highlighted open book to close it. Hold a title to rename inline (F2 with a keyboard); swipe left to reveal a red delete button (Delete with a keyboard). Deletion still requires confirmation. Import book remains available. Widening restores the folder tree without moving any books.
 - Organize Library items into folders and return through Recent Books. Reading positions and page annotations persist between launches.
 - Open the local **Painter** annotation tools from the palette button to draw, underline and add text over a page. See [Page annotations](#page-annotations) for tools and storage.
 - **Settings** controls the application theme, workspace and supported page colors. UI themes do not filter book pages. The current interface is English.
@@ -43,7 +60,7 @@ The custom-theme editor supports coordinated palettes, including the pastel blue
 
 ## Page appearance and fixed layout
 
-Application themes color the controls; they do not filter book pages. The workspace background around the pages accepts a custom RGB color. Page paper has a separate color control, enabled when the open document supports it: generated text editions recolor paper and text, and DjVu provides paper adjustment. Original PDF pages and CBR/CBZ image pages retain their source colors and layout; embedded illustrations in generated editions also keep their own colors. DjVu paper adjustment can tint color scans and illustrations.
+Application themes color the controls; they do not filter book pages. The workspace background around the pages accepts a custom RGB color. Page paper has a separate color control, enabled when the open document supports it. Generated text editions and monochrome vector/text PDF pages recolor paper and ink, including explicit white PDF backgrounds. A fully white, opaque raster image covering the page is also recognized as paper and replaced with the selected color; all later text, image and mask layers keep their original colors. On such layered PDFs, dark paper does not automatically lighten the text. Other complex/color PDF pages accept only a light underlay in unpainted areas; dark paper is conservatively ignored when their background cannot be isolated. PDF scans and CBR/CBZ images are not filtered. Embedded illustrations in generated editions keep their colors. DjVu paper adjustment can tint scans and illustrations. Appearance changes never alter page geometry or source files.
 
 There is no reading-font selector. Text formats are typeset into saved pages using the application's publishing typography at import. Zooming or resizing changes their display scale and raster resolution, **without reflowing text or repaginating**. Fixed-layout documents also keep their page geometry. This keeps page drawings and saved text/link geometry in the same logical coordinates; zoom is not a font-size or typography setting.
 
@@ -52,7 +69,7 @@ There is no reading-font selector. Text formats are typeset into saved pages usi
 | Format | Reading behavior and current boundary |
 | --- | --- |
 | DjVu / DjV | Original fixed pages, with the existing page-paper adjustment. |
-| PDF | Original PDFium-rendered pages. Password entry and PDF reflow are not provided. |
+| PDF | Original Hayro-rendered pages, with conservative paper-color support. Password entry and PDF reflow are not provided. |
 | CBR | JPEG/PNG pages from a single-volume, unencrypted RAR archive, extracted once into a saved image edition. |
 | CBZ | Image-based ZIP comics, JPEG/PNG/WebP/BMP pages, extracted once into a saved image edition. |
 | FB2 | Canonical saved text pages, including supported tables, images and notes. |
@@ -61,9 +78,9 @@ There is no reading-font selector. Text formats are typeset into saved pages usi
 | MOBI | Unencrypted MOBI6, including the MOBI6 part of dual editions, with uncompressed or PalmDOC text. Standalone KF8/AZW3, HUFF/CDIC compression and DRM are unsupported. |
 | Markdown | UTF-8 .md/.markdown with saved semantic layout; linked network resources are not fetched. Arbitrary text files are not treated as Markdown. |
 
-The currently validated target is **Windows x64 (MSVC)**. The bundled PDFium is Windows x64; Linux, macOS, ARM and mobile application builds are not provided or validated by this project. The presence of cross-platform Tauri icon assets does not establish those ports. Original PDF and comic-image page colors remain unchanged; generated text pages and DjVu support the existing page-appearance controls.
+The currently validated target is **Windows x64 (MSVC)**. The production PDF renderer is Hayro 0.9.0 in Rust; Linux, macOS, ARM and mobile application builds are not provided or validated by this project. The presence of cross-platform Tauri icon assets does not establish those ports. PDF, generated text pages and DjVu support the existing page-appearance control with the format-specific limits above; comic-image colors remain unchanged.
 
-CBR extraction uses statically linked native UnRAR; no separate WinRAR or unrar executable is required. PDF rendering uses the bundled Windows x64 PDFium library. DRM-protected books are unsupported; EPUB encrypted/obfuscated resources and encrypted CBZ members are rejected.
+CBR extraction uses statically linked native UnRAR; no separate WinRAR or unrar executable is required. PDF rendering uses Hayro with embedded standard-font substitutes and CMaps; no PDFium DLL is loaded by the normal application build. DRM-protected books are unsupported; EPUB encrypted/obfuscated resources and encrypted CBZ members are rejected.
 
 Validation is narrower than the format list: the current migration's automated standalone WebView2 smoke exercised generated FB2, EPUB, PDF and JPEG-backed DjVu fixtures. Synthetic Rust tests cover MOBI, RTF and CBZ parsing/publication. An additional automated standalone check imported one user-authorized, unencrypted, single-volume RAR-based CBR containing 194 JPEG pages stored without additional RAR compression. All saved page ordering and CRCs were checked, four pages were displayed, and the Library item and reading position were restored after restart. Solid archives, RAR5 and other RAR compression methods were not exercised by this check. These are automated checks, not a manual certification of every variant or a successful run of the ignored external book corpus.
 

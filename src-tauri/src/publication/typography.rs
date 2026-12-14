@@ -1,3 +1,7 @@
+use super::profile::{
+    height as page_height, page_bottom, page_capacity, page_left, page_right, page_top,
+    width as page_width,
+};
 mod cover;
 pub(crate) mod editorial;
 mod page_numbers;
@@ -16,11 +20,14 @@ use serde::{Deserialize, Serialize};
 use std::path::Path;
 use unicode_segmentation::UnicodeSegmentation;
 
+#[cfg(test)]
+const LEFT: f32 = 72.;
+#[cfg(test)]
+const RIGHT: f32 = 728.;
+#[cfg(test)]
+const BOTTOM: f32 = 1032.;
 pub const WIDTH: u32 = 800;
 pub const HEIGHT: u32 = 1120;
-const LEFT: f32 = 72.;
-const RIGHT: f32 = 728.;
-const BOTTOM: f32 = 1032.;
 pub struct FootnoteStyle {
     pub size: f32,
     pub line_height: f32,
@@ -36,9 +43,15 @@ pub const FOOTNOTE_STYLE: FootnoteStyle = FootnoteStyle {
     paragraph_gap: 4.,
     max_fraction: 0.4,
     separator_gap: 16.,
-    separator_width: RIGHT - LEFT,
+    separator_width: 656.,
     minimum_lines: 2,
 };
+pub(crate) fn footnote_style() -> FootnoteStyle {
+    FootnoteStyle {
+        separator_width: page_right() - page_left(),
+        ..FOOTNOTE_STYLE
+    }
+}
 mod footnotes;
 
 pub static V3_FONTS: std::sync::LazyLock<[&'static [u8]; 7]> =
@@ -557,8 +570,8 @@ fn illustration_plan(model: &Publication, root: &Path, manifest: &Manifest) -> R
         if h <= w {
             continue;
         }
-        let scale = ((RIGHT - LEFT) / 2. / w as f32)
-            .min(900. / h as f32)
+        let scale = ((page_right() - page_left()) / 2. / w as f32)
+            .min((page_capacity() * 0.9375) / h as f32)
             .min(1.);
         if matches!(
             model.blocks.get(i + 1),
@@ -658,9 +671,14 @@ fn publish_plan(
                 record,
                 super::images::MAX_IMAGE_BYTES,
             )?)?;
-            let scale = (WIDTH as f32 / w as f32).min(HEIGHT as f32 / h as f32);
+            let scale = (page_width() as f32 / w as f32).min(page_height() as f32 / h as f32);
             let (w, h) = (w as f32 * scale, h as f32 * scale);
-            *bounds = [(WIDTH as f32 - w) / 2., (HEIGHT as f32 - h) / 2., w, h];
+            *bounds = [
+                (page_width() as f32 - w) / 2.,
+                (page_height() as f32 - h) / 2.,
+                w,
+                h,
+            ];
         }
     }
     if manifest.publisher_version >= 21 {
@@ -689,8 +707,8 @@ fn publish_plan(
             &serde_json::to_vec(page)?,
         )?);
         manifest.pages.push(PageInfo {
-            width: WIDTH,
-            height: HEIGHT,
+            width: page_width(),
+            height: page_height(),
             dpi: None,
         });
     }
@@ -851,7 +869,7 @@ fn fit_illustrations(
                     | Item::Rule { bounds } => bounds[1] + bounds[3],
                 })
                 .fold(72f32, f32::max);
-            let available = BOTTOM - bottom - 100.; // bridge, line rounding, paragraph gap
+            let available = page_bottom() - bottom - 100.; // bridge, line rounding, paragraph gap
             if available
                 < if manifest.publisher_version >= 16 {
                     // The 100px image reserve does not apply to plain text.
@@ -900,7 +918,7 @@ fn fit_illustrations(
                         && (manifest.publisher_version >= 16
                             || !plan.deferred_lines.contains_key(&f.image_block))
                     {
-                        let lines = ((BOTTOM - bottom - 20.) / 28.).floor().max(0.) as usize;
+                        let lines = ((page_bottom() - bottom - 20.) / 28.).floor().max(0.) as usize;
                         if lines >= 2 {
                             let prior = plan
                                 .deferred_lines
@@ -961,8 +979,8 @@ fn measure_main(
             // f32 division followed by multiplication can overshoot the bound
             // by a few ULPs (e.g. 645 * (328 / 645) = 328.00003).
             // Allow less than 1/1024 px, without altering saved geometry.
-            || !(1. ..=(RIGHT - LEFT) / 2. + 1. / 1024.).contains(&f.width)
-            || !(1. ..=900. + 1. / 1024.).contains(&f.height)
+            || !(1. ..=(page_right() - page_left()) / 2. + 1. / 1024.).contains(&f.width)
+            || !(1. ..=(page_capacity() * 0.9375) + 1. / 1024.).contains(&f.height)
         {
             return Err("Invalid floating illustration plan".into());
         }
@@ -1114,7 +1132,7 @@ fn measure_main(
         previous_float_side = Some(f.left);
         // The bridge and the indivisible float band must still fit a fresh page.
         let mut f = f.clone();
-        let scale = ((900. - top) / f.height).min(1.);
+        let scale = (((page_capacity() * 0.9375) - top) / f.height).min(1.);
         f.width *= scale;
         f.height *= scale;
         let bottom = top + f.height;
@@ -1122,7 +1140,11 @@ fn measure_main(
         let mut combined = vec![Item::Image {
             asset: f.asset.clone(),
             bounds: [
-                if f.left { LEFT } else { RIGHT - f.width },
+                if f.left {
+                    page_left()
+                } else {
+                    page_right() - f.width
+                },
                 top,
                 f.width,
                 f.height,
@@ -1158,7 +1180,7 @@ fn measure_main(
             }
             if deferred_block_image {
                 // Real full-width lines between the active float and deferred image.
-                fill_bottom = (bottom + 56.).min(BOTTOM - 72. - 28.);
+                fill_bottom = (bottom + 56.).min(page_bottom() - page_top() - 28.);
             }
             if !matches!(
                 &flow_blocks[text_index],
@@ -1312,13 +1334,20 @@ fn measure_blocks_impl(
                     record,
                     super::images::MAX_IMAGE_BYTES,
                 )?)?;
-                let portrait = manifest.publisher_version >= 7 && !cover && h > w;
+                let portrait = manifest.publisher_version >= 7
+                    && !cover
+                    && h > w
+                    && !super::profile::centered_images();
                 let available_width = if portrait {
-                    (RIGHT - LEFT) / 2.
+                    (page_right() - page_left()) / 2.
                 } else {
-                    RIGHT - LEFT
+                    page_right() - page_left()
                 };
-                let available_height = if portrait { 900. } else { BOTTOM - 72. };
+                let available_height = if portrait {
+                    page_capacity() * 0.9375
+                } else {
+                    page_bottom() - page_top()
+                };
                 let scale = (available_width / w as f32)
                     .min(available_height / h as f32)
                     .min(1.);
@@ -1339,7 +1368,7 @@ fn measure_blocks_impl(
                 let mut lines = vec![];
                 let heading = *style == ParagraphKind::Heading;
                 let size = if footnote {
-                    FOOTNOTE_STYLE.size
+                    footnote_style().size
                 } else if heading {
                     26.
                 } else if *style == ParagraphKind::Subtitle {
@@ -1348,7 +1377,7 @@ fn measure_blocks_impl(
                     19.
                 };
                 let height = if footnote {
-                    FOOTNOTE_STYLE.line_height
+                    footnote_style().line_height
                 } else if heading {
                     36.
                 } else {
@@ -1377,7 +1406,7 @@ fn measure_blocks_impl(
                 } else {
                     0.
                 };
-                let mut left = LEFT
+                let mut left = page_left()
                     + inset
                     + if !footnote
                         && *style == ParagraphKind::Body
@@ -1387,7 +1416,11 @@ fn measure_blocks_impl(
                     } else {
                         0.
                     };
-                let mut right = if footnote { RIGHT } else { RIGHT - inset };
+                let mut right = if footnote {
+                    page_right()
+                } else {
+                    page_right() - inset
+                };
                 let beside_float = |line: usize| {
                     float
                         .filter(|(f, top, _)| {
@@ -1459,8 +1492,12 @@ fn measure_blocks_impl(
                             ),
                             height,
                         });
-                        left = LEFT + inset;
-                        right = if footnote { RIGHT } else { RIGHT - inset };
+                        left = page_left() + inset;
+                        right = if footnote {
+                            page_right()
+                        } else {
+                            page_right() - inset
+                        };
                         if let Some(f) = beside_float(lines.len()) {
                             if f.left {
                                 left += f.width + 12.;
@@ -1505,7 +1542,7 @@ fn measure_blocks_impl(
                     });
                 }
                 let gap = if footnote {
-                    FOOTNOTE_STYLE.paragraph_gap
+                    footnote_style().paragraph_gap
                 } else if *style == ParagraphKind::Verse {
                     0.
                 } else if heading {

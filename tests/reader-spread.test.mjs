@@ -52,12 +52,12 @@ test('mode switches retain exact page and semantic zoom; spread steps update anc
   assert.equal(state.step(1), 2);
 });
 
-test('page-based progress round trip from facing resets to Single and Fit', () => {
+test('page-based progress round trip from facing resets to Single and 100%', () => {
   const state = new ReaderState(); state.open({ pageCount: 772 });
   state.setViewMode('facing'); state.navigate(99);
   const saved = JSON.parse(JSON.stringify({ pageIndex: state.pageIndex }));
   const restarted = new ReaderState(); restarted.open({ pageCount: 772, initialPageIndex: saved.pageIndex });
-  assert.deepEqual([restarted.pageIndex, restarted.viewMode, restarted.zoomMode], [99, 'single', 'fit']);
+  assert.deepEqual([restarted.pageIndex, restarted.viewMode, restarted.zoomMode], [99, 'single', 'manual']);
   state.setViewMode('single'); assert.equal(state.pageIndex, saved.pageIndex);
 });
 

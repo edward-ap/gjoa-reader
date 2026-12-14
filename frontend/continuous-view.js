@@ -15,7 +15,7 @@ export function rasterTarget(info, zoom, dpr) {
 export class ContinuousView extends Panel {
   constructor() {
     super({ name: 'continuousView', width: '100%', height: '100%', css: 'reader-continuous' });
-    this.zoom = 1; this.fitMode = 'fit'; this.epoch = 0; this.scene = 0; this.painted = -1;
+    this.zoom = 1; this.fitMode = 'manual'; this.epoch = 0; this.scene = 0; this.painted = -1;
     this.current = null; this.slots = []; this.infos = new Map(); this.shifting = false;
     this.cache = new PageWindowCache(() => this.changed());
     this.viewport = new RenderViewport({ name: 'continuousSurface', width: '100%', height: '100%',
@@ -82,7 +82,6 @@ export class ContinuousView extends Panel {
     if (previous?.documentId !== prepared.documentId) this.cache.clear();
     this.current = prepared; this.infos = new Map(prepared.infos); this.provider = rendererForPage;
     this.viewport.setContentSize(this.widthPx, this.heightPx);
-    this.reference = this.infos.get(prepared.pageIndex);
     if (options.zoom != null) { this.zoom = options.zoom; this.fitMode = options.fitMode; }
     this.relayout(false);
     const slot = this.slots.find(s => s.pageIndex === prepared.pageIndex);
@@ -93,34 +92,34 @@ export class ContinuousView extends Panel {
     this.epoch++; this.current = null; this.shifting = false; this.cache.clear(); this.slots = []; this.drag = null;
     this.viewport.setContentSize(0, 0); this.painted = -1;
   }
-  fit(mode) { this.fitMode = mode; this.reference = this.infos.get(this.current?.pageIndex); this.relayout(true); }
+  fit(mode) {
+    const info = this.infos.get(this.current?.pageIndex);
+    if (!info) return;
+    const x = this.widthPx / info.width, y = this.heightPx / info.height;
+    this.nextZoom = mode === 'actual' ? 1 : mode === 'fit-width' ? x : mode === 'fit-height' ? y : Math.min(x, y);
+    this.fitMode = 'manual';
+    this.relayout(true);
+  }
   setZoom(zoom) { if (!Number.isFinite(zoom)) return; this.nextZoom = clamp(zoom, .05, 8); this.fitMode = 'manual'; this.relayout(true); }
   relayout(preserve) {
     if (!this.current || !this.widthPx || !this.heightPx) return;
     const old = this.slots.find(s => s.pageIndex === this.current.pageIndex);
-    const offset = old ? (this.scroller.scrollTop - old.top - old.pad) / this.zoom : 0;
+    const offset = old ? Math.max(0, this.scroller.scrollTop - old.top - old.pad) / this.zoom : 0;
     const horizontal = this.scroller.scrollLeft / this.zoom;
     if (this.nextZoom != null) { this.zoom = this.nextZoom; this.nextZoom = null; }
-    else if (this.reference) {
-      const x = (this.widthPx - 24) / this.reference.width, y = (this.heightPx - 24) / this.reference.height;
-      if (this.fitMode === 'fit') this.zoom = Math.min(x, y);
-      else if (this.fitMode === 'fit-width') this.zoom = x;
-      else if (this.fitMode === 'fit-height') this.zoom = y;
-      else if (this.fitMode === 'actual') this.zoom = 1;
-    }
     this.zoom = clamp(this.zoom, .01, 16); this.layoutSlots();
     const slot = this.slots.find(s => s.pageIndex === this.current.pageIndex);
-    this.adjustScroll(horizontal * this.zoom, preserve ? slot.top + slot.pad + offset * this.zoom : slot.top);
+    this.adjustScroll(horizontal * this.zoom, slot.top + (preserve && slot.height > this.heightPx ? offset * this.zoom : 0));
     this.updateWindow(); this.changed();
     this.events.emit('viewportChange', { newValue: { fitMode: this.fitMode, zoom: this.zoom } });
   }
   layoutSlots() {
     let top = 0;
-    this.planeWidth = Math.max(this.widthPx, ...[...this.infos.values()].map(p => p.width * this.zoom + 24));
+    this.planeWidth = Math.max(this.widthPx, ...[...this.infos.values()].map(p => p.width * this.zoom));
     this.slots = [...this.infos].sort(([a], [b]) => a - b).map(([pageIndex, info]) => {
       const width = info.width * this.zoom, height = info.height * this.zoom;
       // Even at tiny zoom a page occupies one viewport slot: never expose a fourth page.
-      const slotHeight = Math.max(this.heightPx, height + 24);
+      const slotHeight = Math.max(this.heightPx, height);
       const slot = { pageIndex, top, width, height, pad: (slotHeight - height) / 2, left: (this.planeWidth - width) / 2, slotHeight };
       top += slotHeight + GAP; return slot;
     });

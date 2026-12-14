@@ -46,6 +46,8 @@ pub struct Manifest {
     pub storage_version: u32,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub shared_fonts: Vec<crate::publication::FileRecord>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub publishing_profile: Option<crate::publication::profile::PublishingProfile>,
 }
 pub fn edition_id(source: &str, format: &str) -> String {
     hash_id(&["reader-edition-v1", source, format, PUBLISHER, "1", ""])
@@ -97,6 +99,7 @@ impl NativePagedPublisher {
             profile_id: None,
             storage_version: 1,
             shared_fonts: vec![],
+            publishing_profile: None,
         })
     }
 }
@@ -166,7 +169,7 @@ pub fn resolve(
                 Some(
                     crate::publication::pdf_reconstruction::IMPORTER
                         | crate::publication::pdf_fast::IMPORTER
-                        | crate::publication::pdf_smart::IMPORTER
+                        | "pdf-smart-v4;model1"
                         | "pdf-smart-prototype-v1;model1"
                         | "pdf-smart-prototype-v2;model1"
                         | "pdf-smart-prototype-v3;model1"
@@ -178,10 +181,15 @@ pub fn resolve(
         || manifest.publisher_id != publisher
         || !(manifest.publisher_version == 1
             || (kind == PublicationKind::GeneratedLayout
-                && matches!(manifest.publisher_version, 2..=27)))
+                && matches!(
+                    manifest.publisher_version,
+                    2..=crate::publication::CURRENT_PUBLISHER_VERSION
+                )))
         || manifest.fallback_fingerprint.as_ref().is_some_and(|f| {
-            !matches!(manifest.publisher_version, 3..=27)
-                || kind != PublicationKind::GeneratedLayout
+            !matches!(
+                manifest.publisher_version,
+                3..=crate::publication::CURRENT_PUBLISHER_VERSION
+            ) || kind != PublicationKind::GeneratedLayout
                 || !valid_id(f)
         })
         || manifest.edition_id != crate::publication::identity_manifest(&manifest)

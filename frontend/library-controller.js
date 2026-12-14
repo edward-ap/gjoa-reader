@@ -1,5 +1,6 @@
 import { t, denseText } from './i18n/i18n.js';
 import { ImportStageAdapter } from './import-stage-adapter.js';
+import { CompactLibrary } from './compact-library.js';
 import { Panel, Button, ReadonlyText, TextInput } from 'taet-ui';
 import { TreeExplorer, FileUpload, Dialog, FieldGroup, List, ContextMenu } from 'taet-ui/experimental';
 import { libraryRows, moveTarget, uploadFile, progressPercent, isCompleted, MAX_SOURCE_BYTES } from './library-model.js';
@@ -12,9 +13,13 @@ export class LibraryController {
     this.observer = new IntersectionObserver(entries => {
       for (const entry of entries) if (entry.isIntersecting) { this.observer.unobserve(entry.target); this.observed.delete(entry.target); this.requestThumbnail(entry.target.dataset.itemId); }
     });
+    this.actionsPanel = new Panel({ name: 'libraryActions', width: '100%', css: 'reader-library-actions' });
     this.recentGroup = new FieldGroup({ title: t('library.recent'), width: '100%', css: 'recent-group' });
     this.treeGroup = new Panel({ width: '100%', css: 'tree-group' });
-    owner.add(this.recentGroup, this.treeGroup);
+    owner.add(this.actionsPanel, this.recentGroup, this.treeGroup);
+    this.importButton = new Button({ name: 'import', text: t('import.button'), icon: 'reader.plus', width: '100%', css: 'reader-library-import',
+      onClick: () => { if (this.canImport?.() !== false) void this.showImport(); } });
+    this.actionsPanel.add(this.importButton);
     this.recent = new List({ name: 'recentBooks', width: '100%', itemHeight: 30, renderItem: item => this.renderBook(item) });
     this.recentGroup.add(this.recent);
     this.recentMenu = new ContextMenu();
@@ -46,6 +51,30 @@ export class LibraryController {
       visible: ({ id }) => !!this.tree.grid.data.get(id)?.itemId,
       enabled: ({ id }) => this.canClose(this.tree.grid.data.get(id)?.itemId),
       run: ({ id }) => this.closeBook(this.tree.grid.data.get(id)?.itemId) });
+    this.owner.disposables.add(this.tree.commands.events.on('stateChange', () => this.refreshActions()));
+    this.compactPanel = new Panel({ name: 'compactLibrary', width: '100%', css: 'reader-compact-library' });
+    owner.add(this.compactPanel);
+    this.compactBooks = new CompactLibrary(this.compactPanel, {
+      available: () => !this.destroyed && !this.busy && !this.dialog && !this.tree.busy && this.canImport?.() !== false,
+      isOpen: itemId => this.isOpen?.(itemId),
+      activate: async row => {
+        if (this.activating) return;
+        this.activating = true;
+        try { if (this.isOpen?.(row.itemId)) await this.closeBook(row.itemId); else await this.onOpen(row.itemId); }
+        catch (error) { this.tell(error); }
+        finally { this.activating = false; this.refreshActions(); }
+      },
+      rename: async (row, name) => {
+        this.busy = true; this.refreshActions();
+        try {
+          await this.invoke('rename_library_item', { itemId: row.itemId, name });
+          if (this.destroyed) return;
+          this.onRename?.(row.itemId, name); await this.refresh(row.id);
+        } finally { this.busy = false; this.refreshActions(); }
+      },
+      remove: row => this.delete(row).catch(error => this.tell(error)),
+    });
+    this.compactPanel.hide();
     // The application owns resource menus. Never inspect TreeExplorer.menu or
     // depend on its private command context. Capture on the parent before the
     // composed TreeExplorer handles an event; identify rows by application markup
@@ -75,7 +104,7 @@ export class LibraryController {
       event.preventDefault(); event.stopImmediatePropagation();
       this.showResourceMenu(row, rect.left, rect.bottom);
     }, true);
-    this.recent.events.on('itemClick', event => this.open(event.item));
+    this.recent.events.on('itemClick', event => { this.tree.grid.selectById(event.item.id); this.open(event.item); });
     owner.disposables.addEventListener(this.recent.element, 'keydown', event => {
       if (event.key === 'Enter') { event.preventDefault(); this.open(this.recent.selection.get()[0]); }
     });
@@ -85,6 +114,26 @@ export class LibraryController {
       this.destroyed = true; this.dialog?.destroy(); this.observer.disconnect(); this.observed.clear(); this.thumbnails.clear(); this.thumbQueue.length = 0;
     });
     this.ready = this.refresh().catch(error => this.tell(error));
+  }
+  refreshActions() {
+    if (this.destroyed) return;
+    this.importButton[this.canImport?.() === false || this.busy || this.dialog ? 'disable' : 'enable']();
+    this.compactBooks?.sync();
+  }
+  setCompact(compact) {
+    if (this.compact === compact) return;
+    this.compact = compact;
+    this.owner.element.classList.toggle('reader-library-compact', compact);
+    this.compactBooks.setActive(compact);
+    this.bookMenu.close({ silent: true }); this.recentMenu.close({ silent: true });
+    this.compactPanel[compact ? 'show' : 'hide']();
+    this.tree.grid[compact ? 'hideColumn' : 'showColumn']('actions');
+    this.tree.grid.rowHeight = compact ? 44 : 24;
+    this.tree.grid.element.style.setProperty('--dui-grid-row-height', `${this.tree.grid.rowHeight}px`);
+    this.tree.grid.refresh();
+    this.recent.itemHeight = compact ? 44 : 30;
+    this.recent.element.style.setProperty('--dui-list-item-height', `${this.recent.itemHeight}px`);
+    this.recent.refresh();
   }
   tell(text) { if (!this.destroyed) { this.report(String(text?.message ?? text)); this.message?.setText(String(text?.message ?? text)); } }
   resources(snapshot) { return libraryRows(snapshot).map(row => ({ ...row, name: row.label, kind: row.kind === 'book' ? 'file' : 'folder', system: row.kind === 'root', cutPending: this.clipboard?.id === row.id })); }
@@ -96,16 +145,18 @@ export class LibraryController {
     this.tree.setResources(rows); this.tree.grid.expandAll();
     if (select) this.tree.grid.selectById(select);
     this.updateRecent(rows);
+    this.refreshActions();
   }
   updateRecent(rows = this.resources(this.snapshot)) {
     this.onEmptyChange?.(this.snapshot.items.length === 0 && !this.dialog);
     this.recentMenu.close({ silent: true });
     const byId = new Map(rows.filter(row => row.itemId).map(row => [row.itemId, row]));
     this.recent.data.parse((this.snapshot.recent ?? []).slice(0, 5).map(id => byId.get(id)).filter(Boolean));
+    this.compactBooks.setRows(rows.filter(row => row.itemId).sort((a, b) => b.addedAt - a.addedAt || b.itemId - a.itemId));
   }
   async opened() {
     const snapshot = await this.invoke('list_library'); if (this.destroyed) return;
-    this.snapshot = snapshot; this.updateRecent();
+    this.snapshot = snapshot; this.updateRecent(); this.refreshActions();
   }
   open(row) { if (row?.itemId && !this.busy) void this.onOpen(row.itemId); }
   showRecentMenu(row, x, y) {
@@ -171,7 +222,7 @@ export class LibraryController {
           finally { if (!this.destroyed) { this.busy = false; this.tree.commands.refreshState(); } }
         } });
     }
-    this.owner.disposables.addEventListener(this.tree.element, 'keydown', event => {
+    this.owner.disposables.addEventListener(this.owner.element, 'keydown', event => {
       if (event.key === 'Escape' && this.clipboard && !this.dialog && !this.busy) {
         event.preventDefault(); this.setClipboard(null);
       }
@@ -182,6 +233,7 @@ export class LibraryController {
     this.clipboard = id == null ? null : { id, mode: 'cut' };
     for (const key of new Set([previous, id])) if (key && this.tree.grid.data.get(key)) this.tree.grid.data.update(key, { cutPending: key === id });
     this.tree.commands.refreshState();
+    this.refreshActions();
   }
   canPaste(target, clipboard) {
     const source = this.tree?.grid.data.get(clipboard?.id);
@@ -213,6 +265,7 @@ export class LibraryController {
     dialog.disposables.add(() => ok.destroy()); if (secondary) dialog.disposables.add(() => secondary.destroy()); if (cancelButton) dialog.disposables.add(() => cancelButton.destroy());
     dialog.events.on('beforeClose', event => { if (pending) event.cancel = true; });
     this.dialog = dialog;
+    this.refreshActions();
     const result = dialog.showModal();
     const focus = build(content);
     const message = new ReadonlyText({ text: '', role: 'status', width: '100%', css: 'library-message' }); content.add(message); message.hide();
@@ -227,7 +280,7 @@ export class LibraryController {
     dialog.disposables.add(() => observer.disconnect());
     if (focus) queueMicrotask(() => { if (!focus.destroyed) { focus.focus(); focus.getFocusElement().select(); } });
     try { return await result; }
-    finally { if (this.dialog === dialog) this.dialog = null; dialog.destroy(); }
+    finally { if (this.dialog === dialog) this.dialog = null; dialog.destroy(); this.refreshActions(); }
   }
   async createFolder(parent) {
     if (!parent || !this.canExecute('newFolder', { parentId: parent.id })) return;
@@ -330,6 +383,7 @@ export class LibraryController {
     if (item) Object.assign(item, { pageIndex, completed: patch.completed });
     this.tree.grid.data.update(id, patch);
     if (this.recent.data.get(id)) this.recent.data.update(id, patch);
+    this.compactBooks.updateProgress(id, patch.progress);
   }
   async showImport() {
     if (this.destroyed || this.dialog) return;
@@ -388,6 +442,7 @@ export class LibraryController {
     };
     dialog.events.on('beforeClose', event => { if (intakeBusy()) event.cancel = true; });
     this.dialog = dialog;
+    this.refreshActions();
     this.onEmptyChange?.(false);
     dialog.open(); panel.add(upload); panel.add(warnings); warnings.hide(); dialog.reposition();
     dialog.element.classList.toggle('reader-guide-drop', guided);
@@ -407,17 +462,19 @@ export class LibraryController {
       if (this.dialog === dialog) this.dialog = null;
       this.onEmptyChange?.(this.snapshot?.items.length === 0);
       this.busy = (this.importJobs ?? 0) > 0;
+      this.refreshActions();
       queueMicrotask(() => dialog.destroy());
     });
   }
   async importWithHistory() {
     if (this.busy || this.dialog || this.destroyed) return;
     this.busy = true;
+    this.refreshActions();
     try {
       const result = await this.invoke('import_from_dialog');
       if (result && !this.destroyed) { await this.imported(result); await this.onOpen(result.preferredItemId ?? result.item.id); }
     } catch (error) { this.tell(error); }
-    finally { this.busy = (this.importJobs ?? 0) > 0; }
+    finally { this.busy = (this.importJobs ?? 0) > 0; this.refreshActions(); }
   }
   async imported(result) {
     if (!this.destroyed) await this.refresh(`book:${result.preferredItemId ?? result.item.id}`);

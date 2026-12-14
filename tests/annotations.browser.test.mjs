@@ -255,8 +255,11 @@ test('edge tab moves without expanding, clamps on resize and hiding restores rea
     }
     await page.setViewportSize({ width: 720, height: 480 });
     for (const name of ['select', 'line', 'rectangle', 'text']) {
-      const r = await control(page, `annotation-${name}`).boundingBox();
-      assert.ok(r.x >= 0 && r.y >= 0 && r.y + r.height < 436);
+      // Tool positions are clamped by ResizeObserver after the viewport resize.
+      await expect.poll(async () => {
+        const r = await control(page, `annotation-${name}`).boundingBox();
+        return !!r && r.x >= 0 && r.y >= 0 && r.y + r.height < 436;
+      }).toBe(true);
     }
     await choose(page, 'pen');
     await expect(tab).toHaveAttribute('aria-expanded', 'false');

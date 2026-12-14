@@ -213,6 +213,41 @@ fn block(node: roxmltree::Node<'_, '_>) -> bool {
             | "hr"
     )
 }
+fn ordinary_prose(node: roxmltree::Node<'_, '_>) -> bool {
+    matches!(
+        name(node),
+        "body" | "div" | "section" | "article" | "main" | "p"
+    ) && !node.ancestors().filter(|n| n.is_element()).any(|n| {
+        matches!(
+            name(n),
+            "aside"
+                | "nav"
+                | "header"
+                | "footer"
+                | "blockquote"
+                | "pre"
+                | "li"
+                | "figure"
+                | "figcaption"
+        ) || n.attributes().any(|a| {
+            matches!(a.name(), "type" | "role" | "class")
+                && a.value().split_whitespace().any(|v| {
+                    matches!(
+                        v,
+                        "footnote"
+                            | "endnote"
+                            | "rearnote"
+                            | "doc-footnote"
+                            | "doc-endnote"
+                            | "doc-endnotes"
+                            | "poem"
+                            | "poetry"
+                            | "verse"
+                    )
+                })
+        })
+    })
+}
 struct Xhtml<'a> {
     book: &'a mut Publication,
     archive: &'a mut Archive,
@@ -225,6 +260,7 @@ struct Xhtml<'a> {
     note_targets: &'a mut HashSet<String>,
     heading_targets: &'a mut BTreeMap<String, usize>,
     has_h1: bool,
+    prose_repairs: &'a mut super::prose_repair::Candidates,
 }
 impl Xhtml<'_> {
     fn image(&mut self, href: &str) -> Result<()> {
@@ -437,8 +473,22 @@ impl Xhtml<'_> {
             self.flush(raw, ParagraphKind::Body, None, list.clone())?;
             let first = self.book.blocks.len();
             let mut own = vec![];
+            let mut previous_prose = false;
             for child in node.children() {
+                let first = self.book.blocks.len();
                 self.walk(child, style, link.clone(), kind, &mut own, list.clone())?;
+                if child.is_element() || child.text().is_some_and(|text| !text.trim().is_empty()) {
+                    self.prose_repairs.observe(
+                        self.book,
+                        first,
+                        &mut previous_prose,
+                        child.has_tag_name("p")
+                            && ordinary_prose(node)
+                            && ordinary_prose(child)
+                            && kind == ParagraphKind::Body
+                            && list.is_none(),
+                    );
+                }
             }
             self.flush(&mut own, kind, id, list)?;
             if matches!(tag, "h1" | "h2" | "h3" | "h4" | "h5" | "h6")
@@ -565,6 +615,7 @@ pub fn publish(path: &Path, root: &Path, manifest: &mut Manifest) -> Result<()> 
     let mut note_targets = HashSet::new();
     let mut heading_targets = BTreeMap::new();
     let mut sections = 0;
+    let mut prose_repairs = super::prose_repair::Candidates::default();
     for item in spine.children().filter(|n| n.has_tag_name("itemref")) {
         sections += 1;
         if sections > 2000 {
@@ -600,6 +651,7 @@ pub fn publish(path: &Path, root: &Path, manifest: &mut Manifest) -> Result<()> 
             note_targets: &mut note_targets,
             heading_targets: &mut heading_targets,
             has_h1: doc.descendants().any(|n| n.has_tag_name("h1")),
+            prose_repairs: &mut prose_repairs,
         };
         parser.walk(
             body,
@@ -623,6 +675,7 @@ pub fn publish(path: &Path, root: &Path, manifest: &mut Manifest) -> Result<()> 
         }
     }
     manifest.metadata = Some(metadata_value);
+    prose_repairs.finish(&mut book, root, manifest)?;
     super::typography::publish_current(&book, root, manifest)?;
     manifest.assets.push(write_file(
         root,

@@ -5,7 +5,9 @@ use super::*;
 pub(crate) const ASSET: &str = "running-header.json";
 const MARK_ASSET: &str = "fallback/publisher-ae.png";
 const MARK_PNG: &[u8] = include_bytes!("../../../assets/branding/publisher-ae.png");
-const LABEL_LEFT: f32 = LEFT + 40.;
+fn label_left() -> f32 {
+    page_left() + 40.
+}
 #[derive(Serialize, Deserialize)]
 pub(crate) struct Header {
     pub label: String,
@@ -70,7 +72,7 @@ fn layout(
     };
     let mut displayed = text.to_owned();
     let mut token = shaped(&displayed, resolver)?;
-    if token.width > RIGHT - LABEL_LEFT {
+    if token.width > page_right() - label_left() {
         let boundaries = text
             .grapheme_indices(true)
             .map(|(i, _)| i)
@@ -80,7 +82,7 @@ fn layout(
         while low < high {
             let mid = (low + high).div_ceil(2);
             let candidate = format!("{}…", text[..boundaries[mid]].trim_end());
-            if shaped(&candidate, resolver)?.width <= RIGHT - LABEL_LEFT {
+            if shaped(&candidate, resolver)?.width <= page_right() - label_left() {
                 low = mid;
             } else {
                 high = mid - 1;
@@ -90,7 +92,11 @@ fn layout(
         token = shaped(&displayed, resolver)?;
     }
     for item in &mut token.runs {
-        crate::publication::optimizer::translate(item, RIGHT - token.width, 46.);
+        crate::publication::optimizer::translate(
+            item,
+            page_right() - token.width,
+            super::super::profile::vertical(46.),
+        );
         match item {
             Item::GlyphRun {
                 glyphs,
@@ -117,7 +123,12 @@ fn layout(
         }
     }
     token.runs.push(Item::Rule {
-        bounds: [LEFT, 58., RIGHT - LEFT, 0.6],
+        bounds: [
+            page_left(),
+            super::super::profile::vertical(58.),
+            page_right() - page_left(),
+            0.6,
+        ],
     });
     Ok(Header {
         label: displayed,
@@ -146,7 +157,11 @@ fn footer(
         resolver,
     )?;
     for item in &mut token.runs {
-        crate::publication::optimizer::translate(item, (WIDTH as f32 - token.width) / 2., 1080.);
+        crate::publication::optimizer::translate(
+            item,
+            (page_width() as f32 - token.width) / 2.,
+            super::super::profile::vertical(1080.),
+        );
         if let Item::GlyphRun {
             glyphs,
             source_start,
@@ -163,7 +178,7 @@ fn footer(
         }
     }
     // Fine rules and small typographic dots balance the centered number.
-    let number_left = (WIDTH as f32 - token.width) / 2.;
+    let number_left = (page_width() as f32 - token.width) / 2.;
     let mut dot = shape(
         "·",
         0,
@@ -235,11 +250,16 @@ pub(crate) fn publish(root: &Path, manifest: &mut Manifest, filename: &str) -> R
         .push(write_file(root, MARK_ASSET, MARK_PNG)?);
     header.items.push(Item::RasterGlyph {
         asset: MARK_ASSET.into(),
-        baseline: [LEFT, 46.],
+        baseline: [page_left(), super::super::profile::vertical(46.)],
         advance: mark.width,
         source_start: 0,
         source_end: 0,
-        bounds: [LEFT, 46. - mark.baseline, mark.width, mark.height],
+        bounds: [
+            page_left(),
+            super::super::profile::vertical(46.) - mark.baseline,
+            mark.width,
+            mark.height,
+        ],
     });
     let first = manifest.page_files.first().ok_or("Missing first page")?;
     let first = crate::publication::storage::read_layout(root, first, manifest.storage_version)?;
@@ -267,7 +287,7 @@ pub(crate) fn visible(page: &PageLayout, index: usize) -> bool {
                 | Item::Image { bounds, .. }
                 | Item::Rule { bounds } => bounds,
             };
-            bounds[1] >= 64.
+            bounds[1] >= super::super::profile::vertical(64.)
         })
 }
 
@@ -280,7 +300,7 @@ pub(crate) fn footer_visible(page: &PageLayout) -> bool {
                 | Item::Image { bounds, .. }
                 | Item::Rule { bounds } => bounds,
             };
-            bounds[1] + bounds[3] <= 1056.
+            bounds[1] + bounds[3] <= super::super::profile::vertical(1056.)
         })
 }
 
@@ -430,7 +450,9 @@ mod tests {
             }
             for item in header.items {
                 if let Item::GlyphRun { bounds, glyphs, .. } = item {
-                    assert!(bounds[0] >= LABEL_LEFT - 0.1 && bounds[0] + bounds[2] <= RIGHT + 0.1);
+                    assert!(
+                        bounds[0] >= label_left() - 0.1 && bounds[0] + bounds[2] <= RIGHT + 0.1
+                    );
                     assert!(bounds[1] + bounds[3] < 58.);
                     assert!(glyphs.iter().all(|g| g.3 == 0 && g.4 == 0));
                 }

@@ -24,6 +24,7 @@ fn prepared(xml: &str, temp: &tempfile::TempDir) -> Prepared {
     let directory = tempfile::tempdir_in(&staging).unwrap();
     let mut manifest = manifest(&source, handler).unwrap();
     manifest.publisher_version = 16;
+    manifest.publishing_profile = None;
     fb2::publish(&input, directory.path(), &mut manifest).unwrap();
     manifest.page_count = manifest.pages.len();
     manifest.edition_id = identity_manifest(&manifest);

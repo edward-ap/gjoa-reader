@@ -36,7 +36,17 @@ identity stay with ReaderViewHost, not the generic surface.
 Zoom/pan and viewport/content conversions use CSS pixels and logical content units.
 DPR only changes display canvas/raster resolution. Small axes center; large axes
 clamp to edges. Fit modes recalculate on resize; manual mode preserves the content
-point under the viewport center. Pointer/wheel changes coalesce per animation frame.
+point under the viewport center. ReaderViewHost uses manual mode even after a
+one-time Fit command, keeping the reader percentage independent of window size.
+Pointer/wheel changes coalesce per animation frame.
+Resizing the display canvas redraws the accepted raster synchronously, avoiding
+an empty frame between clearing its bitmap and the next animation callback.
+The renderOnResize option defaults to true for viewport-dependent renderers.
+ReaderViewHost sets it to false for page/spread renderers: changing only the
+visible area retains accepted pixels, pending work and readiness. Zoom and DPR
+changes still request a fresh raster; initial rendering and explicit refresh
+retain their normal lifecycle. Continuous uses the default, since its composite
+depends on the visible area. The option never changes raster ownership or bounds.
 Raster allocation is bounded by maxRasterPixels/maxRasterDimension, including a
 one-pixel short axis for extremely tall/wide content. The display canvas is sized
 to the actual visible surface, never the height of a book.

@@ -4,6 +4,92 @@ import { chromium } from '@playwright/test';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { expect } from '@playwright/test';
+import { fixture } from './shell-fixture.mjs';
+import { testArtifact } from './test-artifacts.mjs';
+
+test('fixed percentages survive resize: centered paper, exact edge fit and overflow without gutters', {timeout:60000},async()=>{
+  await fixture(async p=>{
+    const host=p.locator('[data-dui-control-id=readerViewHost]');
+    const ready=()=>expect(host).toHaveAttribute('data-render-status','ready');
+    await p.locator('[data-dui-control-id=libraryTree] [data-library-id="book:1"]').dblclick();await ready();
+    await expect(host).toHaveAttribute('data-pan-y','0');
+    assert.equal(await host.locator('.reader-scroll').evaluate(el=>el.scrollTop),0,'a new book starts at the page top, not the page center');
+    await p.getByRole('button',{name:'Library',exact:true}).click();
+    const input=p.getByRole('textbox',{name:'Page number',exact:true});await input.fill('4');await input.press('Enter');await ready();
+    const zoomInput=p.getByRole('textbox',{name:'Zoom percentage',exact:true});
+    await expect(zoomInput).toHaveValue('100%');
+    for(const percent of [100,125,75]){
+      await p.setViewportSize({width:1100,height:850});await expect(zoomInput).toBeVisible();
+      await zoomInput.fill(`${percent}%`);await zoomInput.press('Enter');
+      const paperWidth=800*percent/100,paperHeight=1120*percent/100;
+      for(const [width,height] of [[paperWidth+240,paperHeight+244],[paperWidth,paperHeight+44],
+        [paperWidth-100,paperHeight+44],[paperWidth,paperHeight-56],[paperWidth-100,paperHeight-56],
+        [paperWidth+300,paperHeight+344]]){
+        await p.setViewportSize({width,height});
+        await expect.poll(()=>host.evaluate((h,{percent,width,height})=>{
+          const v=h.querySelector('[data-dui-control-id=pageViewport]'),s=h.querySelector('.reader-scroll'),r=v.getBoundingClientRect();
+          const zoom=Number(h.dataset.zoom),w=800*zoom,t=1120*zoom,x=Number(h.dataset.panX),y=Number(h.dataset.panY);
+          return zoom===percent/100 && h.clientWidth===width && h.clientHeight===height-44 && r.left===0 && r.right===width &&
+            s.clientWidth===width && s.clientHeight===height-44 &&
+            (w>width || Math.abs(x-(width-w)/2)<.1) &&
+            (t>height-44 || Math.abs(y-(height-44-t)/2)<.1) &&
+            (s.scrollWidth>s.clientWidth)===(w>width) && (s.scrollHeight>s.clientHeight)===(t>height-44);
+        },{percent,width,height})).toBe(true);
+        await ready();await expect(input).toHaveValue('4');
+        await expect(host.locator('.reader-scroll')).toHaveCSS('scrollbar-width','none');
+        if(width>=640)await expect(zoomInput).toHaveValue(`${percent}%`);
+        if(percent===100 && width===paperWidth)await p.screenshot({path:testArtifact(`viewport/fixed-100-${height}.png`)});
+      }
+    }
+    await p.setViewportSize({width:1100,height:850});await ready();
+    // Fit chooses a percentage once; growing the window must expose margins.
+    for(const action of ['Fit','Fit Width','Actual']){
+      await p.getByRole('button',{name:'Zoom options',exact:true}).click();
+      await p.getByRole('menuitem',{name:action,exact:true}).click();await ready();
+      const zoom=await host.getAttribute('data-zoom');
+      await p.setViewportSize({width:1200,height:950});await ready();
+      await expect(host).toHaveAttribute('data-zoom',zoom);
+      await p.setViewportSize({width:1100,height:850});await ready();
+    }
+  });
+});
+
+test('continuous pages keep their percentage and center without compulsory padding on resize', {timeout:40000},async()=>{
+  await fixture(async p=>{
+    const host=p.locator('[data-dui-control-id=readerViewHost]');
+    await p.locator('[data-library-id="book:1"]').dblclick();
+    await expect(host).toHaveAttribute('data-render-status','ready');
+    await p.getByRole('button',{name:'Library',exact:true}).click();
+    await p.getByRole('button',{name:'Continuous Pages',exact:true}).click();
+    const input=p.getByRole('textbox',{name:'Page number',exact:true});await input.fill('4');await input.press('Enter');
+    for(const [width,height] of [[1100,1400],[800,1164],[700,1044],[1300,1500]]){
+      await p.setViewportSize({width,height});
+      await expect.poll(()=>p.locator('.reader-continuous').evaluate(el=>{
+        const s=el.querySelector('.reader-scroll'),v=el.querySelector('canvas'),ctx=v.getContext('2d');
+        return {width:s.clientWidth,height:s.clientHeight,cache:JSON.parse(el.dataset.pageWindow).length,
+          edge:Array.from(ctx.getImageData(0,20,1,1).data)};
+      })).toMatchObject({width,height:height-44});
+      await expect(host).toHaveAttribute('data-render-status','ready');await expect(input).toHaveValue('4');
+      await expect(p.getByRole('textbox',{name:'Zoom percentage',exact:true})).toHaveValue('100%');
+      const view=await p.locator('.reader-continuous').evaluate(el=>JSON.parse(el.dataset.pageWindow));assert.ok(view.length<=3);
+      if(width>800 && height-44>1120){
+        await expect.poll(()=>p.locator('.reader-continuous canvas').evaluate((c,{width,height})=>{
+          const ctx=c.getContext('2d'),x=Math.round((width-800)/2),y=Math.round((height-44-1120)/2);
+          return {paper:Array.from(ctx.getImageData(x+40,y+20,1,1).data),
+            left:ctx.getImageData(5,y+20,1,1).data[3],above:ctx.getImageData(x+40,5,1,1).data[3]};
+        },{width,height})).toEqual({paper:[245,245,245,255],left:0,above:0});
+      }
+      if(width===800)await expect.poll(()=>p.locator('.reader-continuous canvas').evaluate(c=>Array.from(c.getContext('2d').getImageData(0,20,1,1).data))).toEqual([245,245,245,255]);
+    }
+    await p.getByRole('button',{name:'Zoom options',exact:true}).click();
+    await p.getByRole('menuitem',{name:'Fit Width',exact:true}).click();
+    const zoom=p.getByRole('textbox',{name:'Zoom percentage',exact:true}),value=await zoom.inputValue();
+    await p.setViewportSize({width:900,height:1000});await expect(zoom).toHaveValue(value);
+    await p.getByRole('button',{name:'Single Page',exact:true}).click();
+    await expect(zoom).toHaveValue(value);await expect(input).toHaveValue('4');
+  });
+});
 
 test('real host: fit/resize, native scroll, pan sync, manual scale, lifecycle and no decode on pan', { timeout: 40000 }, async () => {
   const root = resolve('dist');
@@ -34,6 +120,8 @@ test('real host: fit/resize, native scroll, pan sync, manual scale, lifecycle an
       window.testChanges = 0;
       testHost.viewport.events.on('viewportChange', () => testChanges++);
       testHost.showPage({ width: 1600, height: 2400 }, () => { testRenders++; return { image: new ImageData(16, 24) }; }, { opening: true });
+      if (testHost.viewport.zoom !== 1) throw Error('Reader opens at 100%');
+      testHost.fit('fit');
     });
     // The app above occupies a full screen. Test host is a separate fixed overlay.
     await page.addStyleTag({ content: 'body > .dui-panel { position:fixed;inset:0; }' });
@@ -44,13 +132,13 @@ test('real host: fit/resize, native scroll, pan sync, manual scale, lifecycle an
     await wait();
     await page.waitForTimeout(150);
     const fit = await snapshot();
-    assert.equal(fit.fitMode, 'fit');
+    assert.equal(fit.fitMode, 'manual');
     assert.equal(fit.scrollWidth, fit.clientWidth);
     assert.equal(fit.scrollHeight, fit.clientHeight);
     assert.ok(fit.pan.x > 0);
     const assertCentered = async () => {
       const margins = await page.evaluate(() => {
-        const host = testHost.element.getBoundingClientRect();
+        const host = testHost.viewport.element.getBoundingClientRect();
         const surface = testHost.surfaceLayer.getBoundingClientRect();
         const left = surface.left + testHost.viewport.pan.x;
         const right = left + testHost.viewport.contentSize.width * testHost.viewport.zoom;
@@ -65,8 +153,8 @@ test('real host: fit/resize, native scroll, pan sync, manual scale, lifecycle an
     await page.evaluate(() => testOwner.setSize(700, 500));
     await wait();
     await page.waitForTimeout(150);
-    assert.equal((await snapshot()).fitMode, 'fit');
-    assert.ok((await snapshot()).zoom < fit.zoom);
+    assert.equal((await snapshot()).fitMode, 'manual');
+    assert.equal((await snapshot()).zoom, fit.zoom);
     await page.evaluate(() => testHost.fit('fit-width'));
     await wait();
     await page.waitForTimeout(200);

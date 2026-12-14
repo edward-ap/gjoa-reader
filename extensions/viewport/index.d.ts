@@ -37,6 +37,8 @@ export interface RenderViewportOptions extends BaseControlOptions<RenderViewport
   renderer?: RasterRenderer | null; contentWidth?: number; contentHeight?: number;
   fitMode?: ViewportFitMode; zoom?: number; minZoom?: number; maxZoom?: number;
   renderDelay?: number; maxRasterPixels?: number; maxRasterDimension?: number;
+  /** false for renderers independent of viewport dimensions; zoom/DPR still rerender. */
+  renderOnResize?: boolean;
   wheelZoom?: 'ctrl' | 'always' | 'none'; panEnabled?: boolean; ariaLabel?: string; css?: string; className?: string;
   onBeforeViewportChange?: EventHandler<RenderViewportEvents['beforeViewportChange']>;
   onViewportChange?: EventHandler<ViewportChange>; onAfterViewportChange?: EventHandler<ViewportChange>;

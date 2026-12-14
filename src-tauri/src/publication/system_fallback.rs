@@ -1,4 +1,4 @@
-//! Publication-only native font services. Runtime consumes persisted masks instead.
+//! Publication-only system font services. Runtime consumes persisted masks instead.
 use super::model::Style;
 #[derive(Clone)]
 pub struct FallbackRequest<'a> {
@@ -37,20 +37,5 @@ thread_local! { pub static FORBID:std::cell::Cell<bool> = const {std::cell::Cell
 pub fn provider() -> Box<dyn SystemFontFallbackProvider> {
     #[cfg(test)]
     FORBID.with(|v| assert!(!v.get(), "Runtime accessed system fallback"));
-    #[cfg(windows)]
-    {
-        Box::new(super::directwrite::DirectWriteSystemFallback::default())
-    }
-    #[cfg(not(windows))]
-    {
-        Box::new(Unavailable)
-    }
-}
-#[cfg(not(windows))]
-struct Unavailable;
-#[cfg(not(windows))]
-impl SystemFontFallbackProvider for Unavailable {
-    fn resolve_and_render(&mut self, _: FallbackRequest<'_>) -> Result<FallbackResult, String> {
-        Err("No native fallback provider on this platform".into())
-    }
+    Box::new(super::cosmic_fallback::CosmicSystemFallback)
 }

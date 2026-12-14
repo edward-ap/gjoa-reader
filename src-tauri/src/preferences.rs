@@ -68,6 +68,8 @@ pub struct Settings {
     pub custom_theme: Option<CustomTheme>,
     pub page_appearance: PageAppearance,
     pub workspace_background: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub publishing_profile: Option<crate::publication::profile::PublishingProfile>,
 }
 impl Default for Settings {
     fn default() -> Self {
@@ -78,11 +80,15 @@ impl Default for Settings {
             custom_theme: None,
             page_appearance: PageAppearance::Original,
             workspace_background: "#484c50".into(),
+            publishing_profile: None,
         }
     }
 }
 impl Settings {
     fn validate(&self) -> Result<(), String> {
+        if let Some(profile) = self.publishing_profile {
+            profile.validate()?;
+        }
         let color = self.workspace_background.as_bytes();
         if self.version != 1
             || self
@@ -135,6 +141,18 @@ impl Store {
     }
 }
 pub struct Preferences(pub Mutex<Store>);
+pub(crate) fn publishing_profile(
+    app: &tauri::AppHandle,
+) -> Result<crate::publication::profile::PublishingProfile, String> {
+    Ok(app
+        .state::<Preferences>()
+        .0
+        .lock()
+        .map_err(|e| e.to_string())?
+        .value
+        .publishing_profile
+        .unwrap_or_default())
+}
 #[tauri::command]
 pub fn read_settings(app: tauri::AppHandle) -> Result<Settings, String> {
     Ok(app
@@ -187,6 +205,32 @@ pub fn apply_window_theme(window: &tauri::WebviewWindow) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn publishing_choices_persist_and_invalid_profiles_preserve_original_settings() {
+        use crate::publication::profile::{FormFactor, PublishingProfile};
+        let tmp = tempfile::tempdir().unwrap();
+        let path = tmp.path().join("settings.json");
+        let mut store = Store::new(Ok(path.clone()));
+        assert!(store.value.publishing_profile.is_none());
+        let value = Settings {
+            publishing_profile: Some(PublishingProfile {
+                form_factor: FormFactor::Phone,
+                width: 360,
+                height: 720,
+                font_size: 25,
+            }),
+            ..Settings::default()
+        };
+        store.save(value.clone()).unwrap();
+        assert_eq!(Store::new(Ok(path.clone())).value, value);
+        let mut invalid = value;
+        invalid.publishing_profile.as_mut().unwrap().width = 1;
+        let bytes = serde_json::to_vec(&invalid).unwrap();
+        std::fs::write(&path, &bytes).unwrap();
+        let mut reopened = Store::new(Ok(path.clone()));
+        assert!(reopened.save(Settings::default()).is_err());
+        assert_eq!(std::fs::read(path).unwrap(), bytes);
+    }
     #[test]
     fn english_defaults_keep_legacy_language_settings_readable() {
         assert_eq!(Language::default(), Language::En);

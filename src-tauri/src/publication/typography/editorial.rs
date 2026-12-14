@@ -41,11 +41,18 @@ pub(super) fn spans<'a>(spans: &'a [Span], kind: ParagraphKind, italic: bool) ->
     )
 }
 
-pub(crate) const NOTE_RULE_WIDTH: f32 = (RIGHT - LEFT) * 0.28;
+pub(crate) const NOTE_RULE_WIDTH: f32 = 656. * 0.28;
+pub(crate) fn note_rule_width() -> f32 {
+    if super::super::profile::current() == super::super::profile::PublishingProfile::default() {
+        NOTE_RULE_WIDTH
+    } else {
+        (page_right() - page_left()) * 0.28
+    }
+}
 pub(super) fn finish_page(page: &mut PageLayout) {
     if let Some(Item::Rule { bounds }) = page.items.iter_mut().rfind(|item| matches!(item,
-        Item::Rule { bounds } if bounds[0] == LEFT && bounds[2] == FOOTNOTE_STYLE.separator_width && bounds[3] == 0.75)) {
-        bounds[2] = NOTE_RULE_WIDTH;
+        Item::Rule { bounds } if bounds[0] == page_left() && bounds[2] == footnote_style().separator_width && bounds[3] == 0.75)) {
+        bounds[2] = note_rule_width();
         bounds[3] = 0.5;
     }
 }

@@ -67,7 +67,12 @@ test('continuous wheel finishes navigation guidance only after a page turn',{tim
     const surface=page.locator('.reader-continuous .reader-surface');
     const rect=await surface.boundingBox();
     await page.mouse.move(rect.x+rect.width/2,rect.y+rect.height/2);
-    await page.mouse.wheel(0,rect.height);
+    // Synthetic pages are 800x1120; at 100% one page is taller than
+    // the visible screen. Scrolling within that page must not finish guidance.
+    await page.mouse.wheel(0,rect.height/4);
+    await expect.poll(()=>page.locator('.reader-continuous .reader-scroll').evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
+    assert.equal(await complete(page),false);
+    await page.mouse.wheel(0,Math.max(rect.height,rect.width*1120/800));
     await expect.poll(()=>complete(page)).toBe(true);
     await expect(page.locator('.reader-navigation-guide')).toHaveCount(0);
   });

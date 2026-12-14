@@ -1,6 +1,8 @@
+#[cfg(test)]
+use super::typography::{HEIGHT, WIDTH};
 use super::{
     FileRecord, read_file,
-    typography::{HEIGHT, Item, PageLayout, WIDTH},
+    typography::{Item, PageLayout},
     validate_files,
 };
 use crate::reader::document::PageAppearance;
@@ -27,6 +29,7 @@ pub struct GeneratedDocument {
     running_header: Vec<Item>,
     page_footers: Vec<Vec<Item>>,
     editorial: bool,
+    publishing_profile: super::profile::PublishingProfile,
 }
 
 // Independent outline rasterization can give the mirrored stems of [ and ]
@@ -80,10 +83,17 @@ impl GeneratedDocument {
         validate_files(root, manifest)?;
         timing.mark("generated.file_validation");
         let expected_fonts = super::typography::fonts_for_profile(manifest.profile_id.as_deref())?;
+        let publishing_profile = manifest.publishing_profile.unwrap_or_default();
+        publishing_profile.validate()?;
+        if (manifest.publishing_profile.is_some() && manifest.publisher_version < 29)
+            || (manifest.publisher_version >= 29 && manifest.publishing_profile.is_none())
+        {
+            return Err("Publishing profile/version mismatch".into());
+        }
         if manifest
             .pages
             .iter()
-            .any(|p| p.width != WIDTH || p.height != HEIGHT)
+            .any(|p| p.width != publishing_profile.width || p.height != publishing_profile.height)
         {
             return Err("Unsupported canonical profile/geometry".into());
         }
@@ -161,9 +171,20 @@ impl GeneratedDocument {
             running_header,
             page_footers,
             editorial: manifest.publisher_version >= 26,
+            publishing_profile,
         })
     }
     fn render(
+        &self,
+        index: usize,
+        request: RenderRequest,
+        appearance: PageAppearance,
+    ) -> Result<RenderedPage> {
+        super::profile::with(self.publishing_profile, || {
+            self.render_scoped(index, request, appearance)
+        })
+    }
+    fn render_scoped(
         &self,
         index: usize,
         request: RenderRequest,
@@ -179,18 +200,23 @@ impl GeneratedDocument {
             self.pages.get(index).ok_or("Page index out of range")?,
             self.storage_version,
         )?;
-        if page.width != WIDTH || page.height != HEIGHT || page.items.len() > 20_000 {
+        if page.width != super::profile::width()
+            || page.height != super::profile::height()
+            || page.items.len() > 20_000
+        {
             return Err("Invalid persisted page layout".into());
         }
-        let sx = request.width as f32 / WIDTH as f32;
-        let sy = request.height as f32 / HEIGHT as f32;
+        let sx = request.width as f32 / self.publishing_profile.width as f32
+            * self.publishing_profile.scale();
+        let sy = request.height as f32 / self.publishing_profile.height as f32
+            * self.publishing_profile.scale();
         let mut cache = HashMap::new();
         let mut cache_bytes = 0usize;
         let mut count = 0;
         let show_header = super::typography::running_header::visible(&page, index);
         let show_footer = super::typography::running_header::footer_visible(&page);
         let note_start = self.editorial.then(|| page.items.iter().rposition(|item| matches!(item,
-            Item::Rule { bounds } if bounds[0] == 72. && bounds[2] == super::typography::editorial::NOTE_RULE_WIDTH && bounds[3] == 0.5))).flatten();
+            Item::Rule { bounds } if bounds[0] == super::profile::page_left() && bounds[2] == super::typography::editorial::note_rule_width() && bounds[3] == 0.5))).flatten();
         let footer = self
             .page_footers
             .get(index)
@@ -489,8 +515,8 @@ impl Document for GeneratedDocument {
             return Err("Page index out of range".into());
         }
         Ok(PageInfo {
-            width: WIDTH,
-            height: HEIGHT,
+            width: self.publishing_profile.width,
+            height: self.publishing_profile.height,
             dpi: None,
         })
     }
@@ -592,6 +618,7 @@ mod appearance_tests {
             running_header: vec![],
             page_footers: vec![],
             editorial: false,
+            publishing_profile: Default::default(),
             format: FB2,
             root: dir.path().into(),
             pages: vec![file],

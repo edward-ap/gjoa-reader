@@ -69,6 +69,18 @@ pub struct Library {
     _lock: File,
     upload: Option<Upload>,
     next_upload: u64,
+    pub(crate) publishing_profile: crate::publication::profile::PublishingProfile,
+}
+fn visible_import_warnings(warnings: Vec<String>) -> Vec<String> {
+    warnings
+        .into_iter()
+        .filter(|warning| {
+            warning
+                .strip_prefix("Rejoined ")
+                .and_then(|text| text.strip_suffix(" likely split prose paragraphs."))
+                .is_none_or(|count| count.parse::<usize>().is_err())
+        })
+        .collect()
 }
 impl Library {
     pub fn import_warnings(&self, item_id: i64) -> Result<Vec<String>> {
@@ -83,7 +95,9 @@ impl Library {
             return Err("Edition manifest too large".into());
         }
         let manifest: edition::Manifest = serde_json::from_slice(&bytes)?;
-        Ok(manifest.import_warnings)
+        // Publisher-30 repair notices are diagnostics, not import problems.
+        // Filter presentation without rewriting immutable saved manifests.
+        Ok(visible_import_warnings(manifest.import_warnings))
     }
     pub fn new(root: &Path) -> Result<Self> {
         fs::create_dir_all(root)?;
@@ -139,6 +153,7 @@ impl Library {
             _lock: lock,
             upload: None,
             next_upload: 1,
+            publishing_profile: Default::default(),
         })
     }
     pub fn begin(&mut self, name: &str, size: u64) -> Result<u64> {
@@ -251,7 +266,10 @@ impl Library {
                     params![
                         source,
                         handler.format_id().0,
-                        crate::publication::CURRENT_PUBLISHER_VERSION
+                        crate::publication::publisher_version(
+                            handler.format_id().0,
+                            handler.publication_kind()
+                        )
                     ],
                     |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)),
                 )?
@@ -323,12 +341,13 @@ impl Library {
                 byte_length: upload.expected,
             });
         }
-        let mut prepared = crate::publication::prepare_named(
+        let mut prepared = crate::publication::prepare_named_with_profile(
             &source,
             handler,
             upload.file.path(),
             &checked_path(&self.root, "staging")?,
             &upload.name,
+            self.publishing_profile,
         )?;
         let publication_ms = publication_start.elapsed().as_secs_f64() * 1000.0;
         crate::import_cancel::check()?;
@@ -378,7 +397,8 @@ impl Library {
                 progress("Processing");
                 let (preferred_item_id, reader_warning) = self.optional_reader(id);
                 progress("Saving");
-                let mut warnings = prepared.manifest.import_warnings.clone();
+                let mut warnings =
+                    visible_import_warnings(prepared.manifest.import_warnings.clone());
                 warnings.extend(reader_warning);
                 if let Some(reader) = preferred_item_id {
                     warnings.extend(self.import_warnings(reader).unwrap_or_default());

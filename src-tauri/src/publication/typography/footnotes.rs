@@ -47,7 +47,7 @@ pub(super) fn measure_planned(
             &reference.label,
             reference.start,
             &spans,
-            FOOTNOTE_STYLE.size,
+            footnote_style().size,
             &faces,
             &mut resolver,
         )?;
@@ -57,7 +57,7 @@ pub(super) fn measure_planned(
         }
         let mut label_items = label.runs;
         for item in &mut label_items {
-            super::super::optimizer::translate(item, LEFT, FOOTNOTE_STYLE.size);
+            super::super::optimizer::translate(item, page_left(), footnote_style().size);
         }
         let mut continued = label_items.clone();
         let marker = " …";
@@ -71,7 +71,7 @@ pub(super) fn measure_planned(
             marker,
             0,
             &synthetic,
-            FOOTNOTE_STYLE.size,
+            footnote_style().size,
             &faces,
             &mut resolver,
         )?
@@ -91,7 +91,11 @@ pub(super) fn measure_planned(
                     g.4 = 0;
                 }
             }
-            super::super::optimizer::translate(item, LEFT + label.width, FOOTNOTE_STYLE.size);
+            super::super::optimizer::translate(
+                item,
+                page_left() + label.width,
+                footnote_style().size,
+            );
         }
         continued.extend(dots);
         let mut selected = note.blocks.clone();
@@ -147,7 +151,7 @@ pub(super) fn measure_planned(
                 }
                 Measured::Space => {
                     if let Some(last) = lines.last_mut() {
-                        last.height += FOOTNOTE_STYLE.paragraph_gap;
+                        last.height += footnote_style().paragraph_gap;
                     }
                 }
                 _ => unreachable!(),
@@ -156,7 +160,7 @@ pub(super) fn measure_planned(
         if lines.is_empty() {
             lines.push(Line {
                 items: vec![],
-                height: FOOTNOTE_STYLE.line_height,
+                height: footnote_style().line_height,
             });
         }
         total = total
